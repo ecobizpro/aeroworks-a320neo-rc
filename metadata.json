@@ -1,0 +1,6 @@
+{
+  "name": "AeroWorks A320neo · CAD & CFD Workbench",
+  "description": "3D SolidWorks-style CAD assembly, Fluent CFD airflow, and aerodynamic force & dual turbojet engine simulation for the Airbus A320neo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
