@@ -45,7 +45,7 @@ export type CfdContourMode =
 
 export type CompositeType = 'AFRP' | 'CFRP' | 'GFRP' | 'METALLIC';
 
-export type CameraPreset = 'iso' | 'front' | 'side' | 'top' | 'wing_prop';
+export type CameraPreset = 'iso' | 'front' | 'side' | 'top' | 'wing_prop' | 'nose_gear';
 
 export type ComponentCategory =
   | 'airframe'

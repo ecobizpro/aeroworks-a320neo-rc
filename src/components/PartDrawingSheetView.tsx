@@ -1,16 +1,25 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
   Crosshair,
   Download,
+  Maximize2,
+  Minimize2,
   RotateCcw,
+  RotateCw,
   Ruler,
 } from 'lucide-react';
 import { CAD_COMPONENTS, CATEGORY_LABELS } from '../data/components';
 import { Language } from '../types/cad';
 import { Part2DDrawingSvg } from './Part2DDrawingSvg';
-import { Part3DPreview, Part3DPreviewHandle } from './Part3DPreview';
+import {
+  GearSubFocus,
+  Part3DAngle,
+  Part3DPreview,
+  Part3DPreviewHandle,
+  Part3DStyle,
+} from './Part3DPreview';
 
 interface PartDrawingSheetViewProps {
   lang: Language;
@@ -27,6 +36,13 @@ export const PartDrawingSheetView: React.FC<PartDrawingSheetViewProps> = ({
 }) => {
   const [showDimensions, setShowDimensions] = useState(true);
   const [showCenterlines, setShowCenterlines] = useState(true);
+  const [expand3D, setExpand3D] = useState(false);
+  const [part3DStyle, setPart3DStyle] = useState<Part3DStyle>('cad');
+  const [part3DAngle, setPart3DAngle] = useState<Part3DAngle>('iso');
+  const [angleTrigger, setAngleTrigger] = useState(0);
+  const [autoSpin, setAutoSpin] = useState(false);
+  const [showContext, setShowContext] = useState(false);
+  const [gearFocus, setGearFocus] = useState<GearSubFocus>('all');
   const preview3DRef = useRef<Part3DPreviewHandle>(null);
   const frontSvgWrapRef = useRef<HTMLDivElement>(null);
   const topSvgWrapRef = useRef<HTMLDivElement>(null);
@@ -39,6 +55,10 @@ export const PartDrawingSheetView: React.FC<PartDrawingSheetViewProps> = ({
   const comp = CAD_COMPONENTS[activeIdx] || CAD_COMPONENTS[0];
   const totalSheets = CAD_COMPONENTS.length;
   const sheetNo = String(activeIdx + 1).padStart(2, '0');
+
+  useEffect(() => {
+    setGearFocus('all');
+  }, [comp.id]);
 
   const goPrev = () => {
     const prevIdx = (activeIdx - 1 + totalSheets) % totalSheets;
@@ -155,6 +175,24 @@ export const PartDrawingSheetView: React.FC<PartDrawingSheetViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
+            onClick={() => setExpand3D((e) => !e)}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer ${
+              expand3D
+                ? 'bg-sky-600 border-sky-700 text-white'
+                : 'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100'
+            }`}
+          >
+            {expand3D ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {expand3D
+              ? lang === 'id'
+                ? 'Tampilkan 2D+3D'
+                : 'Show 2D+3D'
+              : lang === 'id'
+                ? 'Fokus 3D Penuh'
+                : 'Full 3D Focus'}
+          </button>
+
+          <button
             onClick={() => setShowDimensions((d) => !d)}
             className={`flex items-center gap-1 px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer ${
               showDimensions
@@ -219,93 +257,305 @@ export const PartDrawingSheetView: React.FC<PartDrawingSheetViewProps> = ({
 
             {/* Inner Drawing Area */}
             <div className="flex-1 p-2.5 flex flex-col gap-2.5">
-              {/* 4 View Quadrants: 2D Front, 3D Isometric, 2D Top, 2D Side/Section */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              {/* 4 View Quadrants: 2D Front, 3D Isometric (or Expanded Full 3D), 2D Top, 2D Side/Section */}
+              <div className={expand3D ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-1 lg:grid-cols-2 gap-2.5'}>
                 {/* Quadrant 1: FRONT VIEW (2D) */}
-                <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
-                  <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                    <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
-                      {lang === 'id' ? '1. Tampak Depan (2D Orthographic)' : '1. Front View (2D Orthographic)'}
-                    </span>
-                    <span className="text-[10px] font-mono-tabular text-slate-500">
-                      VIEW A-A
-                    </span>
+                {!expand3D && (
+                  <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
+                    <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                      <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
+                        {lang === 'id' ? '1. Tampak Depan (2D Orthographic)' : '1. Front View (2D Orthographic)'}
+                      </span>
+                      <span className="text-[10px] font-mono-tabular text-slate-500">
+                        VIEW A-A
+                      </span>
+                    </div>
+                    <div ref={frontSvgWrapRef} className="h-[225px] w-full">
+                      <Part2DDrawingSvg
+                        componentId={comp.id}
+                        view="front"
+                        showDimensions={showDimensions}
+                        showCenterlines={showCenterlines}
+                      />
+                    </div>
                   </div>
-                  <div ref={frontSvgWrapRef} className="h-[225px] w-full">
-                    <Part2DDrawingSvg
-                      componentId={comp.id}
-                      view="front"
-                      showDimensions={showDimensions}
-                      showCenterlines={showCenterlines}
-                    />
-                  </div>
-                </div>
+                )}
 
                 {/* Quadrant 2: 3D ISOMETRIC CAD VIEW (Live Interactive 3D Part) */}
                 <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-slate-50">
-                  <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                  <div className="px-2 py-1 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-1.5">
                     <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
-                      {lang === 'id' ? '2. Gambar 3D Part (Isometrik Interaktif)' : '2. 3D Isometric Part View'}
+                      {lang === 'id' ? '2. Gambar 3D Part (Interaktif)' : '2. Interactive 3D Part View'}
                     </span>
-                    <button
-                      onClick={() => preview3DRef.current?.resetCamera()}
-                      className="flex items-center gap-1 text-[10px] font-semibold text-sky-700 hover:text-sky-900 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      Reset 3D
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <div className="flex items-center bg-white border border-slate-200 rounded p-0.5 gap-0.5">
+                        {(
+                          [
+                            { id: 'iso', label: 'ISO' },
+                            { id: 'front', label: lang === 'id' ? 'Dpn' : 'Fr' },
+                            { id: 'side', label: lang === 'id' ? 'Smp' : 'Sd' },
+                            { id: 'top', label: lang === 'id' ? 'Atas' : 'Top' },
+                            { id: 'bottom', label: lang === 'id' ? 'Bwh' : 'Btm' },
+                          ] as { id: Part3DAngle; label: string }[]
+                        ).map((a) => (
+                          <button
+                            key={a.id}
+                            onClick={() => {
+                              setPart3DAngle(a.id);
+                              setAngleTrigger((n) => n + 1);
+                            }}
+                            className={`px-1.5 py-0.5 text-[9.5px] font-semibold rounded cursor-pointer ${
+                              part3DAngle === a.id
+                                ? 'bg-slate-900 text-white'
+                                : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center bg-white border border-slate-200 rounded p-0.5 gap-0.5">
+                        {(
+                          [
+                            { id: 'cad', label: 'CAD' },
+                            { id: 'composite', label: lang === 'id' ? 'Mat' : 'Comp' },
+                            { id: 'xray', label: 'X-Ray' },
+                          ] as { id: Part3DStyle; label: string }[]
+                        ).map((st) => (
+                          <button
+                            key={st.id}
+                            onClick={() => setPart3DStyle(st.id)}
+                            className={`px-1.5 py-0.5 text-[9.5px] font-semibold rounded cursor-pointer ${
+                              part3DStyle === st.id
+                                ? 'bg-sky-600 text-white'
+                                : 'text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        onClick={() => setShowContext((c) => !c)}
+                        className={`px-1.5 py-0.5 text-[9.5px] font-semibold rounded border cursor-pointer ${
+                          showContext
+                            ? 'bg-amber-100 border-amber-400 text-amber-900'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                        title={lang === 'id' ? 'Tampilkan posisi pada rangka pesawat' : 'Show translucent aircraft context'}
+                      >
+                        {lang === 'id' ? 'Konteks' : 'Ghost'}
+                      </button>
+
+                      <button
+                        onClick={() => setAutoSpin((s) => !s)}
+                        className={`flex items-center gap-0.5 px-1.5 py-0.5 text-[9.5px] font-semibold rounded border cursor-pointer ${
+                          autoSpin
+                            ? 'bg-emerald-100 border-emerald-400 text-emerald-900'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                        title={lang === 'id' ? 'Putar otomatis' : 'Auto-rotate'}
+                      >
+                        <RotateCw className="w-2.5 h-2.5" />
+                      </button>
+
+                      <button
+                        onClick={() => preview3DRef.current?.resetCamera()}
+                        className="flex items-center gap-0.5 px-1.5 py-0.5 text-[9.5px] font-semibold rounded border border-slate-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer"
+                        title="Reset 3D"
+                      >
+                        <RotateCcw className="w-2.5 h-2.5" />
+                      </button>
+
+                      <button
+                        onClick={() => setExpand3D((e) => !e)}
+                        className="flex items-center gap-0.5 px-1.5 py-0.5 text-[9.5px] font-semibold rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        title={expand3D ? (lang === 'id' ? 'Kecilkan' : 'Minimize') : (lang === 'id' ? 'Perbesar 3D' : 'Expand 3D')}
+                      >
+                        {expand3D ? <Minimize2 className="w-2.5 h-2.5" /> : <Maximize2 className="w-2.5 h-2.5" />}
+                      </button>
+                    </div>
                   </div>
-                  <div className="relative h-[225px] w-full">
+
+                  {/* Landing Gear & Spoiler Sub-Focus Selectors */}
+                  {comp.id === 'landing_gear' && (
+                    <div className="px-2.5 py-1 bg-sky-50 border-b border-sky-200 flex items-center gap-1.5 text-[10px]">
+                      <span className="font-semibold text-sky-900">
+                        {lang === 'id' ? 'Fokus Detail Roda:' : 'Gear Focus:'}
+                      </span>
+                      {(
+                        [
+                          { id: 'all', label: lang === 'id' ? 'Semua (3 Roda)' : 'All Gear' },
+                          { id: 'nose', label: lang === 'id' ? 'Roda Depan' : 'Nose Gear' },
+                          { id: 'retract', label: lang === 'id' ? 'Motorizer Retract' : 'Retract Unit' },
+                          { id: 'main', label: lang === 'id' ? 'Roda Utama' : 'Main Gear' },
+                        ] as { id: GearSubFocus; label: string }[]
+                      ).map((gf) => (
+                        <button
+                          key={gf.id}
+                          onClick={() => setGearFocus(gf.id)}
+                          className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
+                            gearFocus === gf.id
+                              ? 'bg-sky-700 text-white'
+                              : 'bg-white border border-sky-300 text-sky-800 hover:bg-sky-100'
+                          }`}
+                        >
+                          {gf.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {comp.id === 'spoilers' && (
+                    <div className="px-2.5 py-1 bg-rose-50 border-b border-rose-200 flex items-center gap-1.5 text-[10px]">
+                      <span className="font-semibold text-rose-900">
+                        {lang === 'id' ? 'Fokus Detail Spoiler:' : 'Spoiler Focus:'}
+                      </span>
+                      {(
+                        [
+                          { id: 'all', label: lang === 'id' ? 'Kedua Sayap (10 Panel)' : 'Both Wings' },
+                          { id: 'sp_wing', label: lang === 'id' ? 'Sayap Kiri (5 Panel)' : 'Left Wing (5 Panels)' },
+                          { id: 'sp_mech', label: lang === 'id' ? 'Servo & Torque Rod' : 'Servo & Torque Rod' },
+                        ] as { id: GearSubFocus; label: string }[]
+                      ).map((sf) => (
+                        <button
+                          key={sf.id}
+                          onClick={() => setGearFocus(sf.id)}
+                          className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
+                            gearFocus === sf.id
+                              ? 'bg-rose-700 text-white'
+                              : 'bg-white border border-rose-300 text-rose-800 hover:bg-rose-100'
+                          }`}
+                        >
+                          {sf.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {(comp.id === 'aileron_left' || comp.id === 'aileron_right') && (
+                    <div className="px-2.5 py-1 bg-amber-50 border-b border-amber-200 flex items-center gap-1.5 text-[10px]">
+                      <span className="font-semibold text-amber-900">
+                        {lang === 'id' ? 'Fokus Detail Aileron:' : 'Aileron Focus:'}
+                      </span>
+                      {(
+                        [
+                          { id: 'all', label: lang === 'id' ? 'Seluruh Aileron' : 'Full Aileron' },
+                          { id: 'ail_mech', label: lang === 'id' ? 'Servo & Linkage' : 'Servo & Linkage' },
+                        ] as { id: GearSubFocus; label: string }[]
+                      ).map((af) => (
+                        <button
+                          key={af.id}
+                          onClick={() => setGearFocus(af.id)}
+                          className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
+                            gearFocus === af.id
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100'
+                          }`}
+                        >
+                          {af.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {(comp.id === 'flap_left' || comp.id === 'flap_right') && (
+                    <div className="px-2.5 py-1 bg-cyan-50 border-b border-cyan-200 flex items-center gap-1.5 text-[10px]">
+                      <span className="font-semibold text-cyan-900">
+                        {lang === 'id' ? 'Fokus Detail Flap:' : 'Flap Focus:'}
+                      </span>
+                      {(
+                        [
+                          { id: 'all', label: lang === 'id' ? 'Seluruh Flap' : 'Full Flap' },
+                          { id: 'flap_mech', label: lang === 'id' ? 'Servo & Fowler Track' : 'Servo & Track' },
+                        ] as { id: GearSubFocus; label: string }[]
+                      ).map((ff) => (
+                        <button
+                          key={ff.id}
+                          onClick={() => setGearFocus(ff.id)}
+                          className={`px-2 py-0.5 rounded font-semibold cursor-pointer ${
+                            gearFocus === ff.id
+                              ? 'bg-cyan-700 text-white'
+                              : 'bg-white border border-cyan-300 text-cyan-900 hover:bg-cyan-100'
+                          }`}
+                        >
+                          {ff.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className={`relative w-full transition-all ${expand3D ? 'h-[430px] sm:h-[520px]' : 'h-[225px]'}`}>
                     <Part3DPreview
                       ref={preview3DRef}
                       componentId={comp.id}
                       lang={lang}
+                      viewStyle={part3DStyle}
+                      angle={part3DAngle}
+                      angleTrigger={angleTrigger}
+                      autoSpin={autoSpin}
+                      showContext={showContext}
+                      gearFocus={
+                        comp.id === 'landing_gear' ||
+                        comp.id === 'spoilers' ||
+                        comp.id === 'aileron_left' ||
+                        comp.id === 'aileron_right' ||
+                        comp.id === 'flap_left' ||
+                        comp.id === 'flap_right'
+                          ? gearFocus
+                          : 'all'
+                      }
                     />
-                    <div className="absolute bottom-1.5 left-2 pointer-events-none px-1.5 py-0.5 rounded bg-white/85 border border-slate-200 text-[9px] font-mono-tabular text-slate-600">
-                      ISO 3D · {comp.partCode} · Drag to Orbit
+                    <div className="absolute bottom-1.5 left-2 pointer-events-none px-1.5 py-0.5 rounded bg-white/90 border border-slate-200 text-[9px] font-mono-tabular text-slate-600">
+                      {part3DAngle.toUpperCase()} 3D · {comp.partCode} · {lang === 'id' ? 'Geser putar · Scroll zoom' : 'Drag orbit · Scroll zoom'}
                     </div>
                   </div>
                 </div>
 
                 {/* Quadrant 3: TOP VIEW (2D) */}
-                <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
-                  <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                    <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
-                      {lang === 'id' ? '3. Tampak Atas (2D Planform)' : '3. Top View (2D Planform)'}
-                    </span>
-                    <span className="text-[10px] font-mono-tabular text-slate-500">
-                      PLAN B-B
-                    </span>
+                {!expand3D && (
+                  <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
+                    <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                      <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
+                        {lang === 'id' ? '3. Tampak Atas (2D Planform)' : '3. Top View (2D Planform)'}
+                      </span>
+                      <span className="text-[10px] font-mono-tabular text-slate-500">
+                        PLAN B-B
+                      </span>
+                    </div>
+                    <div ref={topSvgWrapRef} className="h-[225px] w-full">
+                      <Part2DDrawingSvg
+                        componentId={comp.id}
+                        view="top"
+                        showDimensions={showDimensions}
+                        showCenterlines={showCenterlines}
+                      />
+                    </div>
                   </div>
-                  <div ref={topSvgWrapRef} className="h-[225px] w-full">
-                    <Part2DDrawingSvg
-                      componentId={comp.id}
-                      view="top"
-                      showDimensions={showDimensions}
-                      showCenterlines={showCenterlines}
-                    />
-                  </div>
-                </div>
+                )}
 
                 {/* Quadrant 4: SIDE / SECTION VIEW (2D) */}
-                <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
-                  <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-                    <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
-                      {lang === 'id' ? '4. Tampak Samping / Potongan (2D Section)' : '4. Side / Section View (2D)'}
-                    </span>
-                    <span className="text-[10px] font-mono-tabular text-slate-500">
-                      SEC C-C
-                    </span>
+                {!expand3D && (
+                  <div className="border border-slate-300 rounded-sm overflow-hidden flex flex-col bg-white">
+                    <div className="px-2.5 py-1 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                      <span className="text-[10px] font-bold tracking-wider text-slate-700 uppercase">
+                        {lang === 'id' ? '4. Tampak Samping / Potongan (2D Section)' : '4. Side / Section View (2D)'}
+                      </span>
+                      <span className="text-[10px] font-mono-tabular text-slate-500">
+                        SEC C-C
+                      </span>
+                    </div>
+                    <div ref={sideSvgWrapRef} className="h-[225px] w-full">
+                      <Part2DDrawingSvg
+                        componentId={comp.id}
+                        view="side"
+                        showDimensions={showDimensions}
+                        showCenterlines={showCenterlines}
+                      />
+                    </div>
                   </div>
-                  <div ref={sideSvgWrapRef} className="h-[225px] w-full">
-                    <Part2DDrawingSvg
-                      componentId={comp.id}
-                      view="side"
-                      showDimensions={showDimensions}
-                      showCenterlines={showCenterlines}
-                    />
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* SolidWorks / ISO 7200 Engineering Title Block */}

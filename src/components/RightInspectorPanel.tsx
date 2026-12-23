@@ -55,14 +55,48 @@ interface RightInspectorPanelProps {
   onToggleCollapse: () => void;
 }
 
-const RIGHT_TABS: { id: RightTab; labelEn: string; labelId: string }[] = [
-  { id: 'geometry', labelEn: 'Geometry', labelId: 'Geometri' },
-  { id: 'aero', labelEn: 'Aero', labelId: 'Aero' },
-  { id: 'controls', labelEn: 'Controls', labelId: 'Kendali' },
-  { id: 'propulsion', labelEn: 'Propulsion', labelId: 'Propulsi' },
-  { id: 'cfd', labelEn: 'CFD', labelId: 'CFD' },
-  { id: 'hmi', labelEn: 'HMI', labelId: 'HMI' },
-  { id: 'wiring', labelEn: 'Wiring', labelId: 'Skematik' },
+const RIGHT_TAB_GROUPS: {
+  id: string;
+  labelId: string;
+  labelEn: string;
+  headerText: string;
+  activeClass: string;
+  tabs: { id: RightTab; labelEn: string; labelId: string }[];
+}[] = [
+  {
+    id: 'build',
+    labelId: 'Struktur & Listrik',
+    labelEn: 'Build & Wiring',
+    headerText: 'text-amber-700',
+    activeClass: 'bg-amber-600 text-white',
+    tabs: [
+      { id: 'geometry', labelEn: 'Geometry', labelId: 'Geometri' },
+      { id: 'propulsion', labelEn: 'Propulsion', labelId: 'Propulsi' },
+      { id: 'wiring', labelEn: 'Wiring', labelId: 'Skematik' },
+    ],
+  },
+  {
+    id: 'analysis',
+    labelId: 'Analisis',
+    labelEn: 'Analysis',
+    headerText: 'text-sky-700',
+    activeClass: 'bg-sky-700 text-white',
+    tabs: [
+      { id: 'aero', labelEn: 'Aero', labelId: 'Aero' },
+      { id: 'cfd', labelEn: 'CFD', labelId: 'CFD' },
+    ],
+  },
+  {
+    id: 'control',
+    labelId: 'Kontrol',
+    labelEn: 'Control',
+    headerText: 'text-emerald-700',
+    activeClass: 'bg-emerald-700 text-white',
+    tabs: [
+      { id: 'controls', labelEn: 'Controls', labelId: 'Kendali' },
+      { id: 'hmi', labelEn: 'HMI', labelId: 'HMI' },
+    ],
+  },
 ];
 
 export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
@@ -119,29 +153,40 @@ export const RightInspectorPanel: React.FC<RightInspectorPanelProps> = ({
 
   return (
     <aside className="fixed lg:static inset-y-0 right-0 z-40 w-[90vw] max-w-[360px] lg:w-[360px] shrink-0 bg-white border-l border-slate-200 flex flex-col h-full overflow-hidden shadow-2xl lg:shadow-none">
-      {/* Sub-tabs header */}
-      <div className="px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50/70">
-        <div className="flex flex-nowrap lg:flex-wrap items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
-          {RIGHT_TABS.map((t) => {
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => onChangeTab(t.id)}
-                className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
-                }`}
+      {/* Grouped Sub-tabs header */}
+      <div className="px-3 py-2 border-b border-slate-200 flex items-start justify-between gap-2 bg-slate-50/70">
+        <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1.5 min-w-0">
+          {RIGHT_TAB_GROUPS.map((group) => (
+            <div key={group.id} className="flex flex-col gap-0.5">
+              <span
+                className={`text-[8.5px] font-bold uppercase tracking-wider leading-none pl-0.5 ${group.headerText}`}
               >
-                {lang === 'id' ? t.labelId : t.labelEn}
-              </button>
-            );
-          })}
+                {lang === 'id' ? group.labelId : group.labelEn}
+              </span>
+              <div className="flex items-center gap-0.5">
+                {group.tabs.map((t) => {
+                  const active = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => onChangeTab(t.id)}
+                      className={`px-2 py-1 text-[10.5px] font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        active
+                          ? group.activeClass
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
+                      }`}
+                    >
+                      {lang === 'id' ? t.labelId : t.labelEn}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
         <button
           onClick={onToggleCollapse}
-          className="p-1 rounded hover:bg-slate-200/70 text-slate-500 cursor-pointer shrink-0"
+          className="p-1 rounded hover:bg-slate-200/70 text-slate-500 cursor-pointer shrink-0 mt-1"
           title={lang === 'id' ? 'Tutup Panel' : 'Collapse Panel'}
         >
           <ChevronRight className="w-4 h-4" />

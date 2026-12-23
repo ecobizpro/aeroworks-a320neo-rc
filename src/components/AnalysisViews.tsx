@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   generatePolarSweep,
   generateSpeedSweep,
@@ -7,6 +7,14 @@ import {
 import { AeroResults, FlightParams, Language, TopTab } from '../types/cad';
 import { AerodynamicMathJaxCalculator } from './AerodynamicMathJaxCalculator';
 import { MathJaxFormula } from './MathJaxFormula';
+import {
+  FirmwareCodePanel,
+  MainboardSchematicView,
+  RemoteTxSchematicView,
+} from './McuSchematicsAndFirmware';
+import { PcbLayoutView } from './PcbLayoutView';
+
+export type WiringSubTab = 'overview' | 'mainboard' | 'remote' | 'pcb' | 'firmware';
 
 interface AnalysisViewsProps {
   lang: Language;
@@ -15,6 +23,8 @@ interface AnalysisViewsProps {
   aero: AeroResults;
   onReturnTo3D: () => void;
   onChangeFlightParams: (patch: Partial<FlightParams>) => void;
+  wiringSubTab?: WiringSubTab;
+  onChangeWiringSubTab?: (tab: WiringSubTab) => void;
 }
 
 export const AnalysisViews: React.FC<AnalysisViewsProps> = ({
@@ -24,9 +34,17 @@ export const AnalysisViews: React.FC<AnalysisViewsProps> = ({
   aero,
   onReturnTo3D,
   onChangeFlightParams,
+  wiringSubTab,
+  onChangeWiringSubTab,
 }) => {
   const polars = generatePolarSweep(flightParams);
   const speedSweep = generateSpeedSweep(flightParams);
+  const [localWiringView, setLocalWiringView] = useState<WiringSubTab>('overview');
+  const wiringView = wiringSubTab ?? localWiringView;
+  const setWiringView = (tab: WiringSubTab) => {
+    setLocalWiringView(tab);
+    onChangeWiringSubTab?.(tab);
+  };
 
   return (
     <div className="w-full h-full overflow-y-auto bg-slate-50 p-3 sm:p-6">
@@ -420,83 +438,358 @@ export const AnalysisViews: React.FC<AnalysisViewsProps> = ({
           </div>
         )}
 
-        {/* 4. WIRING & BUS SCHEMATIC */}
+        {/* 4. WIRING, ELECTRONICS, MCU MAINBOARD, REMOTE TX & FIRMWARE */}
         {activeTab === 'wiring' && (
-          <div className="bg-[#0b1220] text-slate-100 border border-slate-800 rounded-xl p-5">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-white">
-                  RC 1:36 A320neo · 3S LiPo, Dual 25 A ESC &amp; 5 V UBEC Schematic
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5 font-mono-tabular">
-                  LiPo Voltage: {aero.busVoltageV.toFixed(1)} VDC · Total Current:{' '}
-                  {aero.batteryCurrentA.toFixed(1)} A · Power Draw:{' '}
-                  {Math.round(aero.electricalDrawKw * 1000)} W
+          <div className="space-y-4">
+            {/* Sub-tab switcher for Electrical System, MCU Schematics & Code */}
+            <div className="bg-white border border-slate-200 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'overview', labelId: 'Skema Kelistrikan Pesawat', labelEn: 'Aircraft Power & Wiring' },
+                  { id: 'mainboard', labelId: 'Mainboard MCU (STM32F405)', labelEn: 'Mainboard MCU (STM32F405)' },
+                  { id: 'remote', labelId: 'Remote TX (ESP32-S3)', labelEn: 'Remote TX (ESP32-S3)' },
+                  { id: 'pcb', labelId: 'Skema PCB (2-Layer)', labelEn: 'PCB Layout (2-Layer)' },
+                  { id: 'firmware', labelId: 'Program / Firmware (C++)', labelEn: 'Firmware Code (C++)' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setWiringView(tab.id)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    wiringView === tab.id
+                      ? 'bg-indigo-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {lang === 'id' ? tab.labelId : tab.labelEn}
+                </button>
+              ))}
+            </div>
+
+            {wiringView === 'mainboard' && <MainboardSchematicView lang={lang} />}
+            {wiringView === 'remote' && <RemoteTxSchematicView lang={lang} />}
+            {wiringView === 'pcb' && <PcbLayoutView lang={lang} />}
+            {wiringView === 'firmware' && <FirmwareCodePanel lang={lang} />}
+
+            {wiringView === 'overview' && (
+              <>
+                <div className="bg-[#0b1220] text-slate-100 border border-slate-800 rounded-xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        {lang === 'id'
+                          ? 'RC 1:36 A320neo · Skema Kelistrikan, Avionik & Aktuator Lengkap'
+                      : 'RC 1:36 A320neo · Complete Electrical, Avionics & Actuator Schematic'}
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5 font-mono-tabular">
+                    LiPo 3S: {aero.busVoltageV.toFixed(1)} VDC · {aero.batteryCurrentA.toFixed(1)} A ·{' '}
+                    {Math.round(aero.electricalDrawKw * 1000)} W · UBEC 5.0 V (3 A) · RX 2.4 GHz 7-CH
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-tabular">
+                  <span className="inline-flex items-center gap-1"><span className="w-3 h-1 bg-red-500 inline-block" /> +11.1V/+5V</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-3 h-1 bg-slate-400 inline-block" /> GND</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-3 h-1 bg-orange-400 inline-block" /> PWM Sig</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-3 h-1 bg-sky-400 inline-block" /> 3-Phase U/V/W</span>
+                </div>
+              </div>
+
+              <svg viewBox="0 0 920 470" className="w-full h-auto bg-[#0f172a] rounded-lg border border-slate-800">
+                <defs>
+                  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" strokeWidth="0.6" />
+                  </pattern>
+                </defs>
+                <rect width="920" height="470" fill="url(#grid)" />
+
+                {/* 16 AWG DC Power Y-Harness (LiPo → XT60 → Dual 25A ESC & 5V UBEC) */}
+                <path d="M 460 156 L 460 124 L 220 124 L 220 100" fill="none" stroke="#ef4444" strokeWidth="3.2" />
+                <path d="M 460 124 L 700 124 L 700 100" fill="none" stroke="#ef4444" strokeWidth="3.2" />
+                <path d="M 466 156 L 466 130 L 226 130 L 226 100" fill="none" stroke="#64748b" strokeWidth="2.2" />
+                <path d="M 466 130 L 706 130 L 706 100" fill="none" stroke="#64748b" strokeWidth="2.2" />
+
+                {/* 3-Phase Brushless Wires (ESC → 40mm EDF Motors) */}
+                {[
+                  { x: 120, y1: 58, x2: 145 },
+                  { x: 750, y1: 58, x2: 775 },
+                ].map((m, idx) => (
+                  <g key={idx}>
+                    <line x1={m.x} y1={m.y1 - 8} x2={m.x + 25} y2={m.y1 - 8} stroke="#ef4444" strokeWidth="2" />
+                    <line x1={m.x} y1={m.y1} x2={m.x + 25} y2={m.y1} stroke="#38bdf8" strokeWidth="2" />
+                    <line x1={m.x} y1={m.y1 + 8} x2={m.x + 25} y2={m.y1 + 8} stroke="#94a3b8" strokeWidth="2" />
+                  </g>
+                ))}
+
+                {/* Power Feed from XT60 → 5V UBEC → RX 2.4 GHz & 3-Axis Gyro */}
+                <line x1="460" y1="226" x2="460" y2="250" stroke="#ef4444" strokeWidth="2.4" />
+                <line x1="390" y1="274" x2="340" y2="274" stroke="#ef4444" strokeWidth="2" />
+                <line x1="530" y1="274" x2="580" y2="274" stroke="#f97316" strokeWidth="2" strokeDasharray="5 3" />
+
+                {/* Throttle CH3 PWM from RX → L/R ESC */}
+                <path d="M 215 250 L 215 100" fill="none" stroke="#f97316" strokeWidth="1.6" strokeDasharray="4 3" />
+                <path d="M 650 250 L 650 100" fill="none" stroke="#f97316" strokeWidth="1.6" strokeDasharray="4 3" />
+
+                {/* 5V + PWM Signal Bus from RX/Gyro → All Servos & Retract Motorizers */}
+                <path d="M 460 298 L 460 338 L 95 338 L 95 360" fill="none" stroke="#f97316" strokeWidth="1.9" strokeDasharray="5 3" />
+                <path d="M 460 338 L 825 338 L 825 360" fill="none" stroke="#f97316" strokeWidth="1.9" strokeDasharray="5 3" />
+                {[240, 385, 535, 680].map((px) => (
+                  <line key={px} x1={px} y1="338" x2={px} y2="360" stroke="#f97316" strokeWidth="1.9" strokeDasharray="5 3" />
+                ))}
+
+                {/* LEFT 40mm EDF MOTOR + 25A ESC */}
+                <rect x="24" y="24" width="96" height="72" rx="6" fill="#172554" stroke="#10b981" strokeWidth="1.5" />
+                <text x="72" y="48" fill="#10b981" fontSize="10" fontWeight="700" textAnchor="middle">EDF L 40mm</text>
+                <text x="72" y="64" fill="#e2e8f0" fontSize="9.5" fontFamily="monospace" textAnchor="middle">4300 KV · 3S</text>
+                <text x="72" y="80" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" textAnchor="middle">{aero.thrustLeftN.toFixed(2)} N</text>
+
+                <rect x="145" y="24" width="165" height="76" rx="6" fill="#111a2e" stroke="#0284c7" strokeWidth="1.6" />
+                <text x="158" y="46" fill="#38bdf8" fontSize="10.5" fontWeight="700">LEFT 25 A ESC</text>
+                <text x="158" y="63" fill="#e2e8f0" fontSize="10" fontFamily="monospace">
+                  {aero.n2PctLeft.toFixed(1)}k RPM · {Math.round(aero.egtCelsiusLeft)}°C
+                </text>
+                <text x="158" y="79" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+                  CH3 Thr: {flightParams.throttleLeftPct}% · U/V/W
+                </text>
+                <text x="158" y="92" fill="#f59e0b" fontSize="8.5" fontFamily="monospace">16 AWG IN · Heatsink</text>
+
+                {/* RIGHT 25A ESC + 40mm EDF MOTOR */}
+                <rect x="610" y="24" width="140" height="76" rx="6" fill="#111a2e" stroke="#0284c7" strokeWidth="1.6" />
+                <text x="622" y="46" fill="#38bdf8" fontSize="10.5" fontWeight="700">RIGHT 25 A ESC</text>
+                <text x="622" y="63" fill="#e2e8f0" fontSize="10" fontFamily="monospace">
+                  {aero.n2PctRight.toFixed(1)}k RPM · {Math.round(aero.egtCelsiusRight)}°C
+                </text>
+                <text x="622" y="79" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+                  CH3 Thr: {flightParams.throttleRightPct}% · U/V/W
+                </text>
+                <text x="622" y="92" fill="#f59e0b" fontSize="8.5" fontFamily="monospace">16 AWG IN · Heatsink</text>
+
+                <rect x="775" y="24" width="120" height="72" rx="6" fill="#172554" stroke="#10b981" strokeWidth="1.5" />
+                <text x="835" y="48" fill="#10b981" fontSize="10" fontWeight="700" textAnchor="middle">EDF R 40mm</text>
+                <text x="835" y="64" fill="#e2e8f0" fontSize="9.5" fontFamily="monospace" textAnchor="middle">4300 KV · 3S</text>
+                <text x="835" y="80" fill="#94a3b8" fontSize="9.5" fontFamily="monospace" textAnchor="middle">{aero.thrustRightN.toFixed(2)} N</text>
+
+                {/* CENTRAL 3S LiPo BATTERY + XT60 + JST-XH */}
+                <rect x="330" y="156" width="260" height="70" rx="6" fill="#111a2e" stroke="#facc15" strokeWidth="2" />
+                <text x="348" y="178" fill="#facc15" fontSize="11.5" fontWeight="700">3S LiPo PACK · XT60 (16 AWG)</text>
+                <text x="348" y="196" fill="#e2e8f0" fontSize="10.5" fontFamily="monospace">
+                  {(aero.batteryCapacityKwh * 1000).toFixed(1)} Wh · {aero.busVoltageV.toFixed(1)} V · SoC {flightParams.batterySocPct}%
+                </text>
+                <text x="348" y="213" fill="#38bdf8" fontSize="10" fontFamily="monospace">
+                  Load: {aero.batteryCurrentA.toFixed(1)} A ({Math.round(aero.electricalDrawKw * 1000)} W) · JST-XH 4-Pin
+                </text>
+
+                {/* 5V UBEC */}
+                <rect x="390" y="250" width="140" height="48" rx="6" fill="#450a0a" stroke="#ef4444" strokeWidth="1.5" />
+                <text x="460" y="271" fill="#fca5a5" fontSize="10.5" fontWeight="700" textAnchor="middle">5 V / 3 A UBEC</text>
+                <text x="460" y="287" fill="#fecaca" fontSize="9" fontFamily="monospace" textAnchor="middle">Step-Down Regulated</text>
+
+                {/* 2.4 GHz RECEIVER */}
+                <rect x="145" y="250" width="195" height="48" rx="6" fill="#082f49" stroke="#38bdf8" strokeWidth="1.5" />
+                <text x="242" y="270" fill="#7dd3fc" fontSize="10.5" fontWeight="700" textAnchor="middle">2.4 GHz RECEIVER (7-CH)</text>
+                <text x="242" y="286" fill="#e0f2fe" fontSize="9" fontFamily="monospace" textAnchor="middle">Dual Diversity Ant · PWM Out</text>
+
+                {/* 3-AXIS GYRO / FLIGHT CONTROLLER */}
+                <rect x="580" y="250" width="195" height="48" rx="6" fill="#052e16" stroke="#22c55e" strokeWidth="1.5" />
+                <text x="677" y="270" fill="#86efac" fontSize="10.5" fontWeight="700" textAnchor="middle">3-AXIS GYRO / FC</text>
+                <text x="677" y="286" fill="#dcfce7" fontSize="9" fontFamily="monospace" textAnchor="middle">Roll/Pitch/Yaw Stabilizer</text>
+
+                {/* 6 ACTUATOR / MOTORIZER CARDS (BOTTOM ROW) */}
+                {[
+                  { x: 24, ch: 'CH1 · AILERON L/R', type: '2× 5g Digital Servo', link: 'Horn + 1.2mm Rod', val: `${flightParams.aileronDeg}°` },
+                  { x: 170, ch: 'CH2 · ELEVATOR', type: '5g Micro Servo', link: 'U-Wire + Pushrod', val: `${flightParams.elevatorDeg}°` },
+                  { x: 316, ch: 'CH4 · RUDDER', type: '5g Micro Servo', link: 'Horn + Pushrod', val: `${flightParams.rudderDeg}°` },
+                  { x: 462, ch: 'CH5 · FLAP L/R', type: '2× 5g Micro Servo', link: 'Arm + Track Horn', val: `${flightParams.flapDeg}°` },
+                  { x: 608, ch: 'CH6 · SPOILER', type: '2× 5g Micro Servo', link: 'Torque Rod Link', val: `${flightParams.spoilerDeg}°` },
+                  { x: 754, ch: 'CH7 · RETRACT + NWS', type: '3× Worm Motorizer', link: 'Leadscrew + Tiller', val: flightParams.gearDown ? 'DOWN' : 'UP' },
+                ].map((b) => (
+                  <g key={b.ch}>
+                    <rect x={b.x} y="360" width="142" height="90" rx="6" fill="#111a2e" stroke="#3b82f6" strokeWidth="1.4" />
+                    <text x={b.x + 8} y="379" fill="#60a5fa" fontSize="9" fontWeight="700">{b.ch}</text>
+                    <text x={b.x + 8} y="397" fill="#f8fafc" fontSize="9.5" fontFamily="monospace">{b.type}</text>
+                    <text x={b.x + 8} y="413" fill="#94a3b8" fontSize="8.5" fontFamily="monospace">{b.link}</text>
+                    <rect x={b.x + 8} y="423" width="126" height="19" rx="3" fill="#1e293b" />
+                    <text x={b.x + 71} y="436" fill="#fbbf24" fontSize="10" fontWeight="700" fontFamily="monospace" textAnchor="middle">
+                      {b.val}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+
+            {/* 5V UBEC POWER, CURRENT & ACTUATOR MASS BUDGET */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  label: lang === 'id' ? 'Total Aktuator & Bobot Ref.' : 'Actuator Count & Ref. Mass',
+                  value: '9× Servo + 3× Retract',
+                  sub: lang === 'id' ? '≈ 66 g total (45 g servo + 21 g retract)*' : '≈ 66 g total (45 g servos + 21 g retracts)*',
+                  tone: 'text-slate-900',
+                },
+                {
+                  label: lang === 'id' ? 'Arus Rata-Rata Bus 5 V' : '5 V Bus Typical Load',
+                  value: '≈ 1.35 A',
+                  sub: lang === 'id' ? 'Terbang normal (RX + Gyro + servo aktif)' : 'Normal flight (RX + Gyro + active servos)',
+                  tone: 'text-emerald-700',
+                },
+                {
+                  label: lang === 'id' ? 'Beban Puncak / Stall Maks.' : 'Peak / Worst-Case Stall',
+                  value: '≈ 2.75 A / 4.8 A†',
+                  sub: lang === 'id' ? 'UBEC 5 V: 3 A kontinyu · 5 A burst (3 dtk)' : '5 V UBEC: 3 A cont. · 5 A burst (3 s)',
+                  tone: 'text-amber-700',
+                },
+                {
+                  label: lang === 'id' ? 'Standar Sinyal PWM' : 'Standard PWM Signal',
+                  value: '50 Hz · 1500 µs',
+                  sub: lang === 'id' ? '1000–2000 µs · Deadband ≤ 4 µs' : '1000–2000 µs · Deadband ≤ 4 µs',
+                  tone: 'text-sky-700',
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{stat.label}</div>
+                  <div className={`text-sm font-bold font-mono-tabular mt-0.5 ${stat.tone}`}>{stat.value}</div>
+                  <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">{stat.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* DETAILED ACTUATOR, SERVO & ELECTRONICS SPEC TABLE */}
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-xs font-bold text-slate-900">
+                  {lang === 'id'
+                    ? 'Spesifikasi Lengkap Servo, Motorizer Roda & Elektronika (Skala 1:36 RC)'
+                    : 'Complete Servo, Retract Motorizer & Electronics Specifications (1:36 RC)'}
+                </h4>
+                <span className="text-[10px] font-mono-tabular text-slate-500">
+                  {lang === 'id' ? 'Ref. kelas ES08D / SG51R / 10–15 g Servoless' : 'Ref. ES08D / SG51R / 10–15 g Servoless class'}
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[10.5px] text-left border-collapse min-w-[980px]">
+                  <thead className="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="px-3 py-2">{lang === 'id' ? 'Komponen (Qty)' : 'Component (Qty)'}</th>
+                      <th className="px-2.5 py-2">{lang === 'id' ? 'Kanal' : 'Ch.'}</th>
+                      <th className="px-2.5 py-2">{lang === 'id' ? 'Tegangan, Torsi & Kec.' : 'Voltage, Torque & Speed'}</th>
+                      <th className="px-2.5 py-2">{lang === 'id' ? 'Arus (Idle / Run / Stall)' : 'Current (Idle / Run / Stall)'}</th>
+                      <th className="px-2.5 py-2">{lang === 'id' ? 'Dimensi, Bobot & Gear' : 'Dimensions, Mass & Gear'}</th>
+                      <th className="px-2.5 py-2">{lang === 'id' ? 'PWM, Horn & Travel' : 'PWM, Horn & Travel'}</th>
+                      <th className="px-3 py-2">{lang === 'id' ? 'Linkage & Konektor' : 'Linkage & Connector'}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700 align-top">
+                    {[
+                      {
+                        name: lang === 'id' ? 'Retract Roda Depan & Utama (3×)' : 'Nose & Main Retract Units (3×)',
+                        ch: 'CH7',
+                        rating: '4.8–6.0 V · 90° arc · ~2.5 s/siklus · maks. beban ~1.0 kg',
+                        current: '3 mA / 250 mA / 800 mA per unit (auto-cutoff ~10 s)',
+                        mech: lang === 'id' ? '29×16×13 mm · 7 g/unit · Worm-drive kuningan + rel Al CNC' : '29×16×13 mm · 7 g/unit · Brass worm-drive + CNC Al rail',
+                        pwm: lang === 'id' ? '≤1300 µs UP · ≥1700 µs DOWN (switch 2-pos)' : '≤1300 µs UP · ≥1700 µs DOWN (2-pos switch)',
+                        link: lang === 'id' ? 'Trunnion baja 2.0 mm Ø · 3-pin JR ke RX (2-wire ke motor DC internal)' : '2.0 mm Ø steel trunnion · 3-pin JR to RX (2-wire internal DC motor)',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Kemudi Roda Depan / NWS (1×)' : 'Nose Wheel Steering / NWS Servo (1×)',
+                        ch: 'CH4 (Y-mix)',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 140 mA / 550 mA',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g · Digital · Metal/POM hybrid gear' : '21.2×9.2×18.8 mm · 5 g · Digital · Metal/POM hybrid gear',
+                        pwm: lang === 'id' ? '50 Hz · 1500 µs · DB ≤4 µs · Horn 7 mm · ±45° (mix RUD)' : '50 Hz · 1500 µs · DB ≤4 µs · 7 mm horn · ±45° (RUD mix)',
+                        link: lang === 'id' ? 'Pushrod 1.0 mm ke tiller arm collar · 3-pin PWM 26 AWG' : '1.0 mm rod to steering collar tiller arm · 3-pin PWM 26 AWG',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Flap Kiri & Kanan (2×)' : 'Left & Right Flap Servos (2×)',
+                        ch: 'CH5',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 150 mA / 580 mA per unit',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g/unit · Metal gear (tahan beban drag)' : '21.2×9.2×18.8 mm · 5 g/unit · Metal gear (drag-load rated)',
+                        pwm: lang === 'id' ? '50 Hz · 1000–2000 µs · Horn 8 mm · 0°–40° (slow 1.2 s di TX)' : '50 Hz · 1000–2000 µs · 8 mm horn · 0°–40° (TX slow 1.2 s)',
+                        link: lang === 'id' ? 'Pushrod baja 1.2 mm ke horn flap · Y-harness 26 AWG (cek arah mirror)' : '1.2 mm steel rod to flap horn · 26 AWG Y-harness (check reverse)',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Spoiler / Airbrake (2×)' : 'Spoiler / Airbrake Servos (2×)',
+                        ch: 'CH6',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 130 mA / 500 mA per unit',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g/unit · POM/nylon gear' : '21.2×9.2×18.8 mm · 5 g/unit · POM/nylon gear',
+                        pwm: lang === 'id' ? '50 Hz · 1000–2000 µs · Horn 6 mm · 0°–45° (5 panel/sayap)' : '50 Hz · 1000–2000 µs · 6 mm horn · 0°–45° (5 panels/wing)',
+                        link: lang === 'id' ? 'Arm memutar torque rod spanwise · 3-pin PWM 26 AWG' : 'Arm drives spanwise torque rod · 3-pin PWM 26 AWG',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Aileron Kiri & Kanan (2×)' : 'Left & Right Aileron Servos (2×)',
+                        ch: 'CH1',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 140 mA / 550 mA per unit',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g/unit · Digital · Coreless / brushed' : '21.2×9.2×18.8 mm · 5 g/unit · Digital · Coreless / brushed',
+                        pwm: lang === 'id' ? '50 Hz · DB ≤4 µs · Horn 7 mm · ±25° (expo +30% di TX)' : '50 Hz · DB ≤4 µs · 7 mm horn · ±25° (+30% TX expo)',
+                        link: lang === 'id' ? 'Pushrod Z-bend 1.2 mm ke horn nilon · Y-harness 26 AWG' : '1.2 mm Z-bend steel rod to nylon horn · 26 AWG Y-harness',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Elevator (1×)' : 'Elevator Servo (1×)',
+                        ch: 'CH2',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 140 mA / 550 mA',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g · Digital · Metal gear (presisi pitch)' : '21.2×9.2×18.8 mm · 5 g · Digital · Metal gear (pitch precision)',
+                        pwm: lang === 'id' ? '50 Hz · DB ≤4 µs · Horn 7 mm · ±20° (expo +25% di TX)' : '50 Hz · DB ≤4 µs · 7 mm horn · ±20° (+25% TX expo)',
+                        link: lang === 'id' ? 'Pushrod karbon + joiner U baja 1.5 mm L–R · Ext. 26 AWG' : 'Carbon pushrod + 1.5 mm steel U-joiner L–R · 26 AWG ext.',
+                      },
+                      {
+                        name: lang === 'id' ? 'Servo Rudder (1×)' : 'Rudder Servo (1×)',
+                        ch: 'CH4',
+                        rating: '4.8–6.0 V · 0.8 / 1.0 kg·cm · 0.12 / 0.10 s/60°',
+                        current: '5 mA / 140 mA / 550 mA',
+                        mech: lang === 'id' ? '21.2×9.2×18.8 mm · 5 g · Digital · Metal/POM hybrid gear' : '21.2×9.2×18.8 mm · 5 g · Digital · Metal/POM hybrid gear',
+                        pwm: lang === 'id' ? '50 Hz · DB ≤4 µs · Horn 7 mm · ±25° (mix ke NWS)' : '50 Hz · DB ≤4 µs · 7 mm horn · ±25° (mixed to NWS)',
+                        link: lang === 'id' ? 'Pushrod berselongsong nilon ke horn pangkal · Ext. 26 AWG' : 'Sleeved pushrod to rudder root horn · 26 AWG ext.',
+                      },
+                      {
+                        name: lang === 'id' ? 'Dual ESC 25 A & Motor EDF 40 mm (2×)' : 'Dual 25 A ESC & 40 mm EDF Motors (2×)',
+                        ch: 'CH3',
+                        rating: '2S–3S LiPo (7.4–12.6 V) · 25 A cont / 30 A burst · 4,300 KV',
+                        current: lang === 'id' ? '~14 A peak/unit (~28 A total · ~310 W)' : '~14 A peak/unit (~28 A total · ~310 W)',
+                        mech: lang === 'id' ? 'Rotor 11-bilah 40 mm Ø · Inrunner + heatsink aluminium' : '11-blade 40 mm Ø impeller · Inrunner + Al heatsink',
+                        pwm: lang === 'id' ? '50 Hz (1000–2000 µs) · LVC 3.2 V/cell · 8–16 kHz timing Auto' : '50 Hz (1000–2000 µs) · LVC 3.2 V/cell · 8–16 kHz Auto timing',
+                        link: lang === 'id' ? '16 AWG XT60 IN · 3-fasa U/V/W OUT (putus kabel merah BEC!)' : '16 AWG XT60 IN · 3-phase U/V/W OUT (remove red BEC lead!)',
+                      },
+                      {
+                        name: 'UBEC 5 V / 3 A + RX 2.4 GHz + Gyro',
+                        ch: 'BUS',
+                        rating: 'IN 2S–6S LiPo · OUT 5.0 V ±2% (ripple <30 mV) · 3 A / 5 A peak',
+                        current: 'RX ~60 mA · Gyro ~40 mA · Quiescent ~15 mA',
+                        mech: lang === 'id' ? '7-CH Diversity RX · 3-Axis MEMS Gyro/FC · Antena ganda 90°' : '7-CH Diversity RX · 3-Axis MEMS Gyro/FC · Dual 90° antennas',
+                        pwm: lang === 'id' ? 'Failsafe throttle 1000 µs · Mode Gyro: Off / Stabilize' : 'Failsafe throttle 1000 µs · Gyro mode: Off / Stabilize',
+                        link: lang === 'id' ? 'Bus teregulasi 5 V + plug balance JST-XH 4-pin (LiPo 3S)' : 'Regulated 5 V bus + JST-XH 4-pin balance plug (3S LiPo)',
+                      },
+                    ].map((row) => (
+                      <tr key={row.name} className="hover:bg-slate-50">
+                        <td className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap">{row.name}</td>
+                        <td className="px-2.5 py-2 font-mono-tabular text-sky-700 font-semibold whitespace-nowrap">{row.ch}</td>
+                        <td className="px-2.5 py-2 font-mono-tabular">{row.rating}</td>
+                        <td className="px-2.5 py-2 font-mono-tabular text-slate-600">{row.current}</td>
+                        <td className="px-2.5 py-2">{row.mech}</td>
+                        <td className="px-2.5 py-2 font-mono-tabular text-slate-600">{row.pwm}</td>
+                        <td className="px-3 py-2 text-slate-600">{row.link}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="px-4 py-2.5 bg-amber-50/70 border-t border-amber-200/70 text-[10.5px] text-amber-900 space-y-1">
+                <p>
+                  <span className="font-bold">{lang === 'id' ? 'Catatan Kelistrikan & Kalibrasi:' : 'Wiring & Calibration Notes:'}</span>{' '}
+                  {lang === 'id'
+                    ? '†Jangan biarkan ke-3 retract macet (stall) bersamaan saat flap/aileron menahan beban penuh karena arus total bisa menembus 4.8 A; gunakan UBEC 5 V eksternal dan lepas kabel merah (+5 V) pada konektor sinyal kedua ESC agar tidak terjadi backfeed.'
+                    : '†Avoid stalling all 3 retracts simultaneously under heavy servo load (worst-case stall can reach ~4.8 A); always power the bus from the external 5 V UBEC and disconnect the red (+5 V) lead from both ESC signal plugs to prevent BEC backfeed.'}
+                </p>
+                <p className="text-[10px] text-amber-800/90">
+                  {lang === 'id'
+                    ? '*Bobot referensi aktuator (≈ 66 g) sudah dialokasikan ke dalam sub-rakitan model 1:36 RC (total 640 g kering / 650 g AUW). Jarak lubang baut mounting servo 5 g umumnya 25.0 mm dengan lubang horn ke-2 (±7 mm) sebagai titik awal netral 1500 µs.'
+                    : '*Reference actuator mass (≈ 66 g) is accounted for inside the 1:36 RC sub-assemblies (640 g dry / 650 g AUW). Typical 5 g micro servo mounting hole spacing is 25.0 mm; start linkage setup at the 2nd horn hole (~7 mm radius) centered at 1500 µs.'}
                 </p>
               </div>
             </div>
-
-            <svg viewBox="0 0 860 360" className="w-full h-auto bg-[#0f172a] rounded-lg border border-slate-800">
-              {/* Grid lines */}
-              <defs>
-                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" strokeWidth="0.6" />
-                </pattern>
-              </defs>
-              <rect width="860" height="360" fill="url(#grid)" />
-
-              {/* Left EDF Branch */}
-              <path d="M 430 140 L 430 110 L 180 110 L 180 80" fill="none" stroke="#f59e0b" strokeWidth="3" />
-              {/* Right EDF Branch */}
-              <path d="M 430 140 L 430 110 L 680 110 L 680 80" fill="none" stroke="#f59e0b" strokeWidth="3" />
-              {/* 5 V UBEC / PWM Servo Bus */}
-              <path d="M 430 220 L 430 275 L 150 275" fill="none" stroke="#0ea5e9" strokeWidth="2" strokeDasharray="5 3" />
-              <path d="M 430 275 L 710 275" fill="none" stroke="#0ea5e9" strokeWidth="2" strokeDasharray="5 3" />
-
-              {/* Left Wing EDF Block */}
-              <rect x="65" y="20" width="230" height="68" rx="6" fill="#111a2e" stroke="#10b981" strokeWidth="1.5" />
-              <text x="80" y="44" fill="#10b981" fontSize="11" fontWeight="700">LEFT 40MM EDF + 25A ESC</text>
-              <text x="80" y="62" fill="#e2e8f0" fontSize="11" fontFamily="monospace">
-                {aero.n2PctLeft.toFixed(1)}k RPM · {Math.round(aero.egtCelsiusLeft)}°C
-              </text>
-              <text x="80" y="78" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-                Thrust: {aero.thrustLeftN.toFixed(2)} N ({flightParams.throttleLeftPct}%)
-              </text>
-
-              {/* Right Wing EDF Block */}
-              <rect x="565" y="20" width="230" height="68" rx="6" fill="#111a2e" stroke="#10b981" strokeWidth="1.5" />
-              <text x="580" y="44" fill="#10b981" fontSize="11" fontWeight="700">RIGHT 40MM EDF + 25A ESC</text>
-              <text x="580" y="62" fill="#e2e8f0" fontSize="11" fontFamily="monospace">
-                {aero.n2PctRight.toFixed(1)}k RPM · {Math.round(aero.egtCelsiusRight)}°C
-              </text>
-              <text x="580" y="78" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-                Thrust: {aero.thrustRightN.toFixed(2)} N ({flightParams.throttleRightPct}%)
-              </text>
-
-              {/* Central 3S LiPo Battery Bank */}
-              <rect x="285" y="140" width="290" height="80" rx="6" fill="#111a2e" stroke="#f59e0b" strokeWidth="2" />
-              <text x="305" y="164" fill="#f59e0b" fontSize="12" fontWeight="700">3S LiPo BATTERY PACK (XT60)</text>
-              <text x="305" y="184" fill="#e2e8f0" fontSize="11" fontFamily="monospace">
-                {(aero.batteryCapacityKwh * 1000).toFixed(1)} Wh · {aero.busVoltageV.toFixed(1)} VDC · SoC {flightParams.batterySocPct}%
-              </text>
-              <text x="305" y="202" fill="#38bdf8" fontSize="11" fontFamily="monospace">
-                Load: {aero.batteryCurrentA.toFixed(1)} A ({Math.round(aero.electricalDrawKw * 1000)} W)
-              </text>
-
-              {/* RX / 5V Servo Actuators Bottom Row */}
-              {[
-                { x: 60, title: 'CH5/6 FLAP & SPLR', val: `${flightParams.flapDeg}° / ${flightParams.spoilerDeg}°` },
-                { x: 255, title: 'CH1 AILERONS (5g)', val: `${flightParams.aileronDeg}°` },
-                { x: 450, title: 'CH2 ELEVATOR (5g)', val: `${flightParams.elevatorDeg}°` },
-                { x: 645, title: 'CH4/7 RUD & RETRACT', val: `${flightParams.rudderDeg}° · ${flightParams.gearDown ? 'DN' : 'UP'}` },
-              ].map((b) => (
-                <g key={b.title}>
-                  <rect x={b.x} y="292" width="165" height="48" rx="5" fill="#111a2e" stroke="#0ea5e9" strokeWidth="1.2" />
-                  <text x={b.x + 12} y="313" fill="#38bdf8" fontSize="10" fontWeight="700">{b.title}</text>
-                  <text x={b.x + 12} y="330" fill="#e2e8f0" fontSize="11" fontFamily="monospace">{b.val}</text>
-                </g>
-              ))}
-            </svg>
+              </>
+            )}
           </div>
         )}
       </div>

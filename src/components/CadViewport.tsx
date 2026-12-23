@@ -64,6 +64,7 @@ const CAMERA_PRESETS: Record<
   side: { pos: [-52, 2.2, 0], target: [0, -0.4, 0] },
   top: { pos: [0, 48, 0.1], target: [0, 0, 0] },
   wing_prop: { pos: [-14, 3.2, -13.5], target: [-5.75, -0.8, -3.2] },
+  nose_gear: { pos: [2.95, -1.95, -15.65], target: [0, -2.18, -13.08] },
 };
 
 export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
@@ -194,7 +195,7 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.07;
-      controls.minDistance = 6;
+      controls.minDistance = 2.2;
       controls.maxDistance = 95;
       controls.target.set(0, -0.5, 0);
 
@@ -655,6 +656,22 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
         assembly.landingGearGroup.position.y = (1 - currentGear) * 1.45;
         assembly.landingGearGroup.visible = currentGear > 0.04;
 
+        // Live micro-servo arm & retract motorizer leadscrew articulation
+        const act = assembly.actuatorRefs;
+        act.flapServoArmLeft.rotation.y = flapRad * 1.1;
+        act.flapServoArmRight.rotation.y = -flapRad * 1.1;
+        act.aileronServoArmLeft.rotation.y = -ailRad * 1.15;
+        act.aileronServoArmRight.rotation.y = ailRad * 1.15;
+        act.spoilerServoArmLeft.rotation.y = spRad * 1.1;
+        act.spoilerServoArmRight.rotation.y = -spRad * 1.1;
+        act.elevatorServoArm.rotation.y = elvRad * 1.25;
+        act.rudderServoArm.rotation.y = -THREE.MathUtils.degToRad(currentRudder) * 1.2;
+        act.nwsServoArm.rotation.y = -THREE.MathUtils.degToRad(currentNoseSteer) * 0.9;
+        const retractSpin = currentGear * Math.PI * 12;
+        act.noseRetractScrew.rotation.z = retractSpin;
+        act.mainRetractScrewLeft.rotation.z = retractSpin;
+        act.mainRetractScrewRight.rotation.z = retractSpin;
+
         // Spin Dual 18-Blade Titanium Turbojet Intake Fans (N1%) & Exhaust Glow
         if (st.isPropRunning) {
           const leftSpeed = (st.aero.n1PctLeft / 100) * 14.0;
@@ -754,6 +771,7 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
       { id: 'side', labelEn: 'Side', labelId: 'Samping' },
       { id: 'top', labelEn: 'Top', labelId: 'Atas' },
       { id: 'wing_prop', labelEn: 'Wing & Jet Focus', labelId: 'Fokus Sayap & Jet' },
+      { id: 'nose_gear', labelEn: 'Nose Gear', labelId: 'Roda Depan' },
     ];
 
     const vMax = Math.max(aero.jetVelocityMs, flightParams.airspeedMs * 1.45, 5).toFixed(1);

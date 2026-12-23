@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { CAD_COMPONENTS } from '../data/components';
 import {
+  buildActuatorsAndElectronics,
+  RcActuatorRefs,
+} from './buildActuatorsAndElectronics';
+import {
   CfdContourMode,
   CompositeType,
   CutawayMode,
@@ -43,6 +47,7 @@ export interface A320AssemblyRefs {
     hasVertexColors?: boolean;
   }[];
   wireframeOverlays: THREE.LineSegments[];
+  actuatorRefs: RcActuatorRefs;
 }
 
 const COMP_COLOR_MAP: Record<CompositeType, number> = {
@@ -759,9 +764,9 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
   dishMesh.position.set(0, 0, -16.75);
   radomeGroup.add(dishMesh);
 
-  // --- VENTRAL SOLID-STATE BATTERY BAY (CFRP Housing) ---
+  // --- VENTRAL 3S 1800 mAh LiPo FLIGHT BATTERY PACK (CFRP Slider Tray) ---
   const batGroup = componentGroups['battery_bay'];
-  const trayGeo = new THREE.BoxGeometry(2.55, 0.14, 13.6);
+  const trayGeo = new THREE.BoxGeometry(2.55, 0.14, 10.6);
   const trayMesh = registerMesh(
     new THREE.Mesh(trayGeo, makeMat(0x1e293b, 0.55, 0.6)),
     'battery_bay',
@@ -772,40 +777,39 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     false,
     COMP_COLOR_MAP.CFRP
   );
-  trayMesh.position.set(0, -1.25, -1.4);
+  trayMesh.position.set(0, -1.25, -2.6);
   batGroup.add(trayMesh);
 
-  const cellGeo = new THREE.BoxGeometry(1.04, 0.58, 0.92);
-  const cellMat = makeMat(0x0284c7, 0.28, 0.55);
-  const busTopMat = makeMat(0xf59e0b, 0.22, 0.88);
-  for (let row = 0; row < 12; row++) {
-    for (let col = -1; col <= 1; col += 2) {
-      const cell = registerMesh(
-        new THREE.Mesh(cellGeo, cellMat),
-        'battery_bay',
-        0x0284c7,
-        0.28,
-        0.55,
-        true,
-        false,
-        COMP_COLOR_MAP.CFRP
-      );
-      cell.position.set(col * 0.62, -0.88, -7.4 + row * 1.08);
-      batGroup.add(cell);
+  // 3 stacked LiPo pouch cells (3S1P = 11.1V nominal / 12.6V full)
+  const cellGeo = new THREE.BoxGeometry(2.34, 0.2, 9.6);
+  const cellMat = makeMat(0x0284c7, 0.28, 0.42);
+  const spacerMat = makeMat(0x94a3b8, 0.24, 0.85);
+  for (let s = 0; s < 3; s++) {
+    const pouch = registerMesh(
+      new THREE.Mesh(cellGeo, cellMat),
+      'battery_bay',
+      0x0284c7,
+      0.28,
+      0.42,
+      true,
+      false,
+      COMP_COLOR_MAP.CFRP
+    );
+    pouch.position.set(0, -1.04 + s * 0.22, -2.85);
+    batGroup.add(pouch);
 
-      const cap = registerMesh(
-        new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.07, 0.22), busTopMat),
-        'battery_bay',
-        0xf59e0b,
-        0.22,
-        0.88,
-        false,
-        false,
-        COMP_COLOR_MAP.METALLIC
-      );
-      cap.position.set(col * 0.62, -0.56, -7.4 + row * 1.08);
-      batGroup.add(cap);
-    }
+    const tab = registerMesh(
+      new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.04, 0.28), spacerMat),
+      'battery_bay',
+      0x94a3b8,
+      0.24,
+      0.85,
+      false,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    tab.position.set(0, -1.04 + s * 0.22, -7.72);
+    batGroup.add(tab);
   }
 
   // HV Power & Fuel Conduit
@@ -1564,32 +1568,55 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     jetGlow.raycast = () => {};
     engGroup.add(jetGlow);
 
-    // 18-Blade Swept Titanium Intake Fan Assembly (N1)
+    // 40 mm 11-Blade Balanced EDF Rotor + Open Rear Hub & Shaft Adapter Assembly
     const fanRotor = new THREE.Group();
     fanRotor.position.set(xPos, yPos, zBase - 1.52);
     fanGroup.add(fanRotor);
 
+    const alAdapterMat = makeMat(0xe2e8f0, 0.2, 0.9);
+    const colletBrassMat = makeMat(0xd97706, 0.24, 0.88);
+    const steelShaftMat = makeMat(0xf1f5f9, 0.12, 0.96);
+    const darkBoltMat = makeMat(0x1f2937, 0.35, 0.78);
+
+    // 1. Hollow Removable Spinner Cone Shell (open back cavity, NOT blind flat cap!)
     const spinPoints = [
-      new THREE.Vector2(0.01, -0.45),
+      new THREE.Vector2(0.032, -0.45), // front retaining screw seat
       new THREE.Vector2(0.16, -0.22),
       new THREE.Vector2(0.28, 0.05),
-      new THREE.Vector2(0.3, 0.25),
-      new THREE.Vector2(0.0, 0.25),
+      new THREE.Vector2(0.30, 0.25),
+      new THREE.Vector2(0.265, 0.25),  // rim wall thickness
+      new THREE.Vector2(0.245, 0.05),  // inner hollow cavity
+      new THREE.Vector2(0.125, -0.20),
+      new THREE.Vector2(0.032, -0.34),
     ];
-    const spinGeo = new THREE.LatheGeometry(spinPoints, 24);
+    const spinGeo = new THREE.LatheGeometry(spinPoints, 28);
     spinGeo.rotateX(Math.PI / 2);
     const spinMesh = registerMesh(
-      new THREE.Mesh(spinGeo, makeMat(0x0f172a, 0.2, 0.55)),
+      new THREE.Mesh(spinGeo, makeMat(0x0f172a, 0.22, 0.52)),
       fanId,
       0x0f172a,
-      0.2,
-      0.55
+      0.22,
+      0.52
     );
     fanRotor.add(spinMesh);
 
+    // Front spinner retaining hex screw / bolt head on nose apex
+    const noseScrew = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.055, 6), steelShaftMat),
+      fanId,
+      0xf1f5f9,
+      0.16,
+      0.92,
+      false
+    );
+    noseScrew.rotation.x = Math.PI / 2;
+    noseScrew.position.set(0, 0, -0.455);
+    fanRotor.add(noseScrew);
+
+    // White rotation spiral indicator on spinner
     const spiralMesh = registerMesh(
       new THREE.Mesh(
-        new THREE.BoxGeometry(0.04, 0.22, 0.04),
+        new THREE.BoxGeometry(0.038, 0.2, 0.03),
         makeMat(0xf8fafc, 0.3, 0.1)
       ),
       fanId,
@@ -1601,10 +1628,130 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     spiralMesh.position.set(0.06, 0.11, -0.18);
     fanRotor.add(spiralMesh);
 
+    // 2. Internal Aluminum Impeller Boss / Shaft Sleeve inside hollow hub
+    const hubBoss = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.38, 20), alAdapterMat),
+      fanId,
+      0xe2e8f0,
+      0.2,
+      0.9,
+      false
+    );
+    hubBoss.rotation.x = Math.PI / 2;
+    hubBoss.position.set(0, 0, 0.14);
+    fanRotor.add(hubBoss);
+
+    // 6 Radial Structural Webs / Ribs connecting outer impeller ring to center hub boss
+    for (let r = 0; r < 6; r++) {
+      const rib = registerMesh(
+        new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.18, 0.08), darkBoltMat),
+        fanId,
+        0x1f2937,
+        0.38,
+        0.72,
+        false
+      );
+      const ang = (r * Math.PI * 2) / 6;
+      rib.position.set(Math.sin(ang) * 0.185, Math.cos(ang) * 0.185, 0.2);
+      rib.rotation.z = -ang;
+      fanRotor.add(rib);
+    }
+
+    // 3. Recessed Hex Lock Nut & Thrust Washer seated on the shaft adapter
+    const lockWasher = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.028, 20), steelShaftMat),
+      fanId,
+      0xf1f5f9,
+      0.15,
+      0.94,
+      false
+    );
+    lockWasher.rotation.x = Math.PI / 2;
+    lockWasher.position.set(0, 0, 0.245);
+    fanRotor.add(lockWasher);
+
+    const lockNut = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 6), colletBrassMat),
+      fanId,
+      0xd97706,
+      0.24,
+      0.88,
+      false
+    );
+    lockNut.rotation.x = Math.PI / 2;
+    lockNut.position.set(0, 0, 0.285);
+    fanRotor.add(lockNut);
+
+    // 4. Tapered Aluminum Split-Collet Adapter extending rearward to motor shaft
+    const colletAdapter = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.105, 0.26, 20), alAdapterMat),
+      fanId,
+      0xe2e8f0,
+      0.2,
+      0.9,
+      false
+    );
+    colletAdapter.rotation.x = Math.PI / 2;
+    colletAdapter.position.set(0, 0, 0.42);
+    fanRotor.add(colletAdapter);
+
+    // Visual clamping slots along collet sleeve (dark grooves)
+    for (let s = 0; s < 4; s++) {
+      const slot = registerMesh(
+        new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.024, 0.2), darkBoltMat),
+        fanId,
+        0x111827,
+        0.55,
+        0.2,
+        false
+      );
+      const a = (s * Math.PI) / 2;
+      slot.position.set(Math.sin(a) * 0.088, Math.cos(a) * 0.088, 0.44);
+      slot.rotation.z = -a;
+      fanRotor.add(slot);
+    }
+
+    // Radial M3 Grub Screw / Set Screw locking onto D-flat motor shaft
+    const grubScrew = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.08, 6), colletBrassMat),
+      fanId,
+      0xd97706,
+      0.24,
+      0.88,
+      false
+    );
+    grubScrew.position.set(0, 0.095, 0.43);
+    fanRotor.add(grubScrew);
+
+    // 5. Rear dark bore mouth + Protruding Stainless Motor Shaft Stub (2.3-3.0 mm scaled)
+    const boreRing = registerMesh(
+      new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 20), darkBoltMat),
+      fanId,
+      0x111827,
+      0.5,
+      0.35,
+      false
+    );
+    boreRing.position.set(0, 0, 0.55);
+    fanRotor.add(boreRing);
+
+    const motorShaftStub = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.46, 16), steelShaftMat),
+      fanId,
+      0xf1f5f9,
+      0.12,
+      0.96,
+      false
+    );
+    motorShaftStub.rotation.x = Math.PI / 2;
+    motorShaftStub.position.set(0, 0, 0.72);
+    fanRotor.add(motorShaftStub);
+
+    // 11 Dynamically Balanced Swept Fan Blades (matches 40 mm 11-blade EDF spec)
     const fanBladeMat = makeMat(0x475569, 0.22, 0.82);
-    for (let b = 0; b < 18; b++) {
+    for (let b = 0; b < 11; b++) {
       const holder = new THREE.Group();
-      holder.rotation.z = (b * Math.PI * 2) / 18;
+      holder.rotation.z = (b * Math.PI * 2) / 11;
 
       const blade = registerMesh(
         new THREE.Mesh(fanBladeGeo, fanBladeMat),
@@ -1713,9 +1860,53 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     return wg;
   };
 
-  // Nose Gear Strut & Drag Brace (Metallic)
+  // ==========================================================
+  // 5A. DETAILED NOSE LANDING GEAR SUB-ASSEMBLY (1:36 RC)
+  // ==========================================================
+  const brassPinMat = makeMat(0xd97706, 0.25, 0.88);
+  const darkAnodizedMat = makeMat(0x1f2937, 0.35, 0.72);
+  const collarBlueMat = makeMat(0x0284c7, 0.28, 0.7);
+  const ledLensMat = new THREE.MeshStandardMaterial({
+    color: 0xfef9c3,
+    emissive: 0xfde68a,
+    emissiveIntensity: 1.85,
+    roughness: 0.15,
+    metalness: 0.1,
+  });
+
+  // Top gear-bay mounting bulkhead ribs framing the worm-drive retract housing
+  [-0.24, 0.24].forEach((bx) => {
+    const bayRib = registerMesh(
+      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 1.38), darkAnodizedMat),
+      'landing_gear',
+      0x1f2937,
+      0.35,
+      0.72,
+      true,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    bayRib.position.set(bx, -1.28, -13.02);
+    landingGearGroup.add(bayRib);
+  });
+
+  // Upper trunnion yoke block linking strut to retract leadscrew carrier
+  const noseTrunnionYoke = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.26), darkAnodizedMat),
+    'landing_gear',
+    0x1f2937,
+    0.35,
+    0.72,
+    true,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  noseTrunnionYoke.position.set(0, -1.36, -13.1);
+  landingGearGroup.add(noseTrunnionYoke);
+
+  // Upper Main Oleo Barrel (machined aluminum cylinder)
   const noseUpperStrut = registerMesh(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 1.15, 14), strutMat),
+    new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.92, 18), strutMat),
     'landing_gear',
     0xcbd5e1,
     0.25,
@@ -1724,11 +1915,47 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     false,
     COMP_COLOR_MAP.METALLIC
   );
-  noseUpperStrut.position.set(0, -1.85, -13.1);
+  noseUpperStrut.position.set(0, -1.8, -13.1);
   landingGearGroup.add(noseUpperStrut);
 
-  const noseBrace = registerMesh(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.15, 10), strutMat),
+  // Upper & Lower anodized gland collars / retaining rings
+  [
+    { y: -1.48, r: 0.132, h: 0.08, mat: collarBlueMat, col: 0x0284c7 },
+    { y: -1.82, r: 0.128, h: 0.05, mat: darkAnodizedMat, col: 0x1f2937 },
+    { y: -2.23, r: 0.13, h: 0.075, mat: darkAnodizedMat, col: 0x1f2937 },
+  ].forEach((c) => {
+    const ring = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, c.h, 18), c.mat),
+      'landing_gear',
+      c.col,
+      0.3,
+      0.7,
+      false,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    ring.position.set(0, c.y, -13.1);
+    landingGearGroup.add(ring);
+  });
+
+  // Braided wire/cable clip along aft face of upper oleo barrel
+  const cableGuide = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.82, 8), darkAnodizedMat),
+    'landing_gear',
+    0x1f2937,
+    0.45,
+    0.4,
+    false,
+    false,
+    0x334155
+  );
+  cableGuide.position.set(-0.085, -1.8, -12.98);
+  landingGearGroup.add(cableGuide);
+
+  // Articulated 2-piece Drag Brace + Over-Center Downlock Knee Pin
+  const braceKneePos = new THREE.Vector3(0, -1.69, -12.66);
+  const noseBraceUpper = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.56, 12), strutMat),
     'landing_gear',
     0xcbd5e1,
     0.25,
@@ -1737,14 +1964,57 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     false,
     COMP_COLOR_MAP.METALLIC
   );
-  noseBrace.position.set(0, -1.78, -12.68);
-  noseBrace.rotation.x = 0.65;
+  noseBraceUpper.position.set(0, -1.49, -12.5);
+  noseBraceUpper.rotation.x = 0.68;
+  landingGearGroup.add(noseBraceUpper);
+
+  const noseBrace = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.62, 12), strutMat),
+    'landing_gear',
+    0xcbd5e1,
+    0.25,
+    0.85,
+    false,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  noseBrace.position.set(0, -1.9, -12.88);
+  noseBrace.rotation.x = 0.78;
   landingGearGroup.add(noseBrace);
 
-  // Nose Landing Gear Doors (CFRP Magenta in composite view)
-  [-0.36, 0.36].forEach((dx) => {
+  const kneePin = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 12), brassPinMat),
+    'landing_gear',
+    0xd97706,
+    0.25,
+    0.88,
+    false,
+    false,
+    0xf59e0b
+  );
+  kneePin.rotation.z = Math.PI / 2;
+  kneePin.position.copy(braceKneePos);
+  landingGearGroup.add(kneePin);
+
+  // Forward strut lug gripping lower drag brace
+  const dragLug = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.16), strutMat),
+    'landing_gear',
+    0xcbd5e1,
+    0.25,
+    0.85,
+    false,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  dragLug.position.set(0, -2.08, -13.02);
+  landingGearGroup.add(dragLug);
+
+  // Dual Hinged Nose Landing Gear Doors with ribs, piano hinges & actuator rods
+  [-0.38, 0.38].forEach((dx) => {
+    const sign = dx < 0 ? -1 : 1;
     const door = registerMesh(
-      new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.52, 1.25), gearDoorMat),
+      new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.56, 1.32), gearDoorMat),
       'landing_gear',
       0xdbe4ee,
       0.3,
@@ -1753,21 +2023,199 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
       false,
       COMP_COLOR_MAP.CFRP
     );
-    door.position.set(dx, -1.55, -13.1);
+    door.position.set(dx, -1.56, -13.08);
+    door.rotation.z = sign * -0.14;
     landingGearGroup.add(door);
+
+    // Internal stiffening ribs
+    [-0.34, 0, 0.34].forEach((rz) => {
+      const rib = registerMesh(
+        new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.04), darkAnodizedMat),
+        'landing_gear',
+        0x1f2937,
+        0.4,
+        0.55,
+        false,
+        false,
+        COMP_COLOR_MAP.CFRP
+      );
+      rib.position.set(dx - sign * 0.02, -1.56, -13.08 + rz);
+      rib.rotation.z = sign * -0.14;
+      landingGearGroup.add(rib);
+    });
+
+    // Brass hinge barrels along upper bay edge
+    [-0.45, 0.35].forEach((hz) => {
+      const hinge = registerMesh(
+        new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 10), brassPinMat),
+        'landing_gear',
+        0xd97706,
+        0.25,
+        0.88,
+        false,
+        false,
+        0xf59e0b
+      );
+      hinge.rotation.x = Math.PI / 2;
+      hinge.position.set(dx - sign * 0.03, -1.29, -13.08 + hz);
+      landingGearGroup.add(hinge);
+    });
+
+    // Slender door linkage rod
+    const doorRod = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), chromeMat),
+      'landing_gear',
+      0xf1f5f9,
+      0.15,
+      0.95,
+      false,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    doorRod.position.set(dx - sign * 0.11, -1.48, -12.78);
+    doorRod.rotation.z = sign * 0.58;
+    landingGearGroup.add(doorRod);
   });
 
-  // Nose Wheel Steering Pivot (±45 deg)
+  // Helper: realistic rounded-shoulder nose tire with tread grooves & deep-dish rim
+  const createDetailedNoseWheel = (radius: number, width: number): THREE.Group => {
+    const wg = new THREE.Group();
+
+    // Rounded rubber tire core
+    const tireCore = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.96, radius * 0.96, width * 0.72, 28), tireMat),
+      'landing_gear',
+      0x1e293b,
+      0.86,
+      0.06,
+      true,
+      false,
+      0x1e293b
+    );
+    tireCore.rotation.z = Math.PI / 2;
+    wg.add(tireCore);
+
+    // Dual toroidal sidewalls creating smooth crown & rounded profile
+    const shoulder = registerMesh(
+      new THREE.Mesh(new THREE.TorusGeometry(radius * 0.78, radius * 0.22, 12, 28), tireMat),
+      'landing_gear',
+      0x1e293b,
+      0.86,
+      0.06,
+      false,
+      false,
+      0x1e293b
+    );
+    shoulder.rotation.y = Math.PI / 2;
+    shoulder.scale.set(1, 1, 0.88);
+    wg.add(shoulder);
+
+    // Subtle circumferential tread grooves
+    [-width * 0.18, width * 0.18].forEach((gx) => {
+      const groove = registerMesh(
+        new THREE.Mesh(new THREE.TorusGeometry(radius * 0.992, 0.008, 6, 28), makeMat(0x0f172a, 0.95, 0.02)),
+        'landing_gear',
+        0x0f172a,
+        0.95,
+        0.02,
+        false,
+        false,
+        0x0f172a
+      );
+      groove.rotation.y = Math.PI / 2;
+      groove.position.x = gx;
+      wg.add(groove);
+    });
+
+    // Deep-dish machined silver rim barrel
+    const rim = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.015, 22), rimMat),
+      'landing_gear',
+      0xdbe4ee,
+      0.22,
+      0.82,
+      false,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    rim.rotation.z = Math.PI / 2;
+    wg.add(rim);
+
+    // Recessed rim lip rings
+    [-width * 0.52, width * 0.52].forEach((lx) => {
+      const lip = registerMesh(
+        new THREE.Mesh(new THREE.TorusGeometry(radius * 0.52, 0.018, 8, 22), chromeMat),
+        'landing_gear',
+        0xf1f5f9,
+        0.14,
+        0.92,
+        false,
+        false,
+        COMP_COLOR_MAP.METALLIC
+      );
+      lip.rotation.y = Math.PI / 2;
+      lip.position.x = lx;
+      wg.add(lip);
+    });
+
+    // Inner hub & 4 sculpted spokes
+    const hub = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.28, radius * 0.28, width + 0.036, 16), brakeMat),
+      'landing_gear',
+      0x334155,
+      0.38,
+      0.72,
+      false,
+      false,
+      0x475569
+    );
+    hub.rotation.z = Math.PI / 2;
+    wg.add(hub);
+
+    for (let s = 0; s < 4; s++) {
+      const spoke = registerMesh(
+        new THREE.Mesh(new THREE.BoxGeometry(width + 0.032, radius * 0.94, 0.028), rimMat),
+        'landing_gear',
+        0xdbe4ee,
+        0.22,
+        0.8,
+        false,
+        false,
+        COMP_COLOR_MAP.METALLIC
+      );
+      spoke.rotation.x = (s * Math.PI) / 4;
+      wg.add(spoke);
+    }
+
+    // Center axle nut / dust cap
+    const nut = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, width + 0.068, 6), brassPinMat),
+      'landing_gear',
+      0xd97706,
+      0.24,
+      0.88,
+      false,
+      false,
+      0xf59e0b
+    );
+    nut.rotation.z = Math.PI / 2;
+    wg.add(nut);
+
+    return wg;
+  };
+
+  // Nose Wheel Steering Pivot (±45 deg, centered at axle y = -2.9)
   const noseWheelSteerPivot = new THREE.Group();
   noseWheelSteerPivot.position.set(0, -2.9, -13.1);
   landingGearGroup.add(noseWheelSteerPivot);
 
+  // Chrome Oleo Shock Piston + lower black wiper seal
   const nosePiston = registerMesh(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.72, 12), chromeMat),
+    new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.72, 18), chromeMat),
     'landing_gear',
     0xf1f5f9,
-    0.12,
-    0.95,
+    0.1,
+    0.96,
     true,
     false,
     COMP_COLOR_MAP.METALLIC
@@ -1775,15 +2223,26 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
   nosePiston.position.set(0, 0.36, 0);
   noseWheelSteerPivot.add(nosePiston);
 
+  const wiperSeal = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.045, 16), makeMat(0x0f172a, 0.75, 0.15)),
+    'landing_gear',
+    0x0f172a,
+    0.75,
+    0.15,
+    false,
+    false,
+    0x1e293b
+  );
+  wiperSeal.position.set(0, 0.56, 0);
+  noseWheelSteerPivot.add(wiperSeal);
+
+  // Anodized Blue Steering Collar (links to NWS horn & servo pushrod at y = 0.68)
   const steerCollar = registerMesh(
-    new THREE.Mesh(
-      new THREE.CylinderGeometry(0.145, 0.145, 0.22, 16),
-      makeMat(0x0284c7, 0.3, 0.65)
-    ),
+    new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.22, 18), collarBlueMat),
     'landing_gear',
     0x0284c7,
-    0.3,
-    0.65,
+    0.28,
+    0.7,
     true,
     false,
     COMP_COLOR_MAP.METALLIC
@@ -1791,12 +2250,137 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
   steerCollar.position.set(0, 0.68, 0);
   noseWheelSteerPivot.add(steerCollar);
 
-  const noseAxle = registerMesh(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.64, 12), strutMat),
+  // Clamping bolt bosses on steering collar
+  [-0.06, 0.06].forEach((by) => {
+    const bolt = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 8), brassPinMat),
+      'landing_gear',
+      0xd97706,
+      0.24,
+      0.88,
+      false,
+      false,
+      0xf59e0b
+    );
+    bolt.rotation.x = Math.PI / 2;
+    bolt.position.set(-0.11, 0.68 + by, 0.02);
+    noseWheelSteerPivot.add(bolt);
+  });
+
+  // Scissor Torque Links (Apex Forward at -z)
+  const torqueUpper = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.048, 0.34), strutMat),
     'landing_gear',
     0xcbd5e1,
-    0.25,
+    0.22,
     0.85,
+    false,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  torqueUpper.position.set(0, 0.5, -0.17);
+  torqueUpper.rotation.x = -0.66;
+  noseWheelSteerPivot.add(torqueUpper);
+
+  const torqueLower = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.048, 0.34), strutMat),
+    'landing_gear',
+    0xcbd5e1,
+    0.22,
+    0.85,
+    false,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  torqueLower.position.set(0, 0.28, -0.17);
+  torqueLower.rotation.x = 0.66;
+  noseWheelSteerPivot.add(torqueLower);
+
+  const torquePivotPin = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 12), brassPinMat),
+    'landing_gear',
+    0xd97706,
+    0.24,
+    0.88,
+    false,
+    false,
+    0xf59e0b
+  );
+  torquePivotPin.rotation.z = Math.PI / 2;
+  torquePivotPin.position.set(0, 0.39, -0.3);
+  noseWheelSteerPivot.add(torquePivotPin);
+
+  // Dual LED Taxi & Takeoff Lights mounted on front bracket of steering collar
+  const lightBar = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.09), darkAnodizedMat),
+    'landing_gear',
+    0x1f2937,
+    0.35,
+    0.72,
+    false,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  lightBar.position.set(0, 0.62, -0.17);
+  noseWheelSteerPivot.add(lightBar);
+
+  [-0.085, 0.085].forEach((lx) => {
+    const bezel = registerMesh(
+      new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 14), darkAnodizedMat),
+      'landing_gear',
+      0x1f2937,
+      0.3,
+      0.8,
+      false,
+      false,
+      COMP_COLOR_MAP.METALLIC
+    );
+    bezel.rotation.x = Math.PI / 2;
+    bezel.position.set(lx, 0.62, -0.22);
+    noseWheelSteerPivot.add(bezel);
+
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.02, 14), ledLensMat);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(lx, 0.62, -0.262);
+    noseWheelSteerPivot.add(lens);
+  });
+
+  // Lower Axle Yoke / Machined Aluminum Fork
+  const forkCrown = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.18), strutMat),
+    'landing_gear',
+    0xcbd5e1,
+    0.22,
+    0.85,
+    true,
+    false,
+    COMP_COLOR_MAP.METALLIC
+  );
+  forkCrown.position.set(0, 0.14, 0);
+  noseWheelSteerPivot.add(forkCrown);
+
+  // Subtle trailing wheel-spray / stone deflector plate behind dual tires
+  const fender = registerMesh(
+    new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.24), darkAnodizedMat),
+    'landing_gear',
+    0x1f2937,
+    0.6,
+    0.3,
+    false,
+    false,
+    COMP_COLOR_MAP.CFRP
+  );
+  fender.position.set(0, 0.24, 0.31);
+  fender.rotation.x = 0.62;
+  noseWheelSteerPivot.add(fender);
+
+  // Nose Axle + End Retainer Caps
+  const noseAxle = registerMesh(
+    new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.66, 14), strutMat),
+    'landing_gear',
+    0xcbd5e1,
+    0.22,
+    0.86,
     false,
     false,
     COMP_COLOR_MAP.METALLIC
@@ -1805,7 +2389,7 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
   noseWheelSteerPivot.add(noseAxle);
 
   [-0.22, 0.22].forEach((dx) => {
-    const nw = createSpokedWheel(0.38, 0.18, 3);
+    const nw = createDetailedNoseWheel(0.38, 0.18);
     nw.position.set(dx, 0, 0);
     noseWheelSteerPivot.add(nw);
     wheelSpinGroups.push(nw);
@@ -1904,6 +2488,24 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     });
   });
 
+  // Build detailed RC 1:36 servo actuators, horns, pushrods, retract motorizers, RX, gyro, UBEC, ESCs & wiring looms
+  const actuatorRefs = buildActuatorsAndElectronics({
+    componentGroups,
+    registerMesh,
+    makeMat,
+    flapLeftGroup,
+    flapRightGroup,
+    aileronLeftPivot,
+    aileronRightPivot,
+    spoilersLeftPivots,
+    spoilersRightPivots,
+    elevatorLeftPivot,
+    elevatorRightPivot,
+    rudderPivot,
+    landingGearGroup,
+    noseWheelSteerPivot,
+  });
+
   // Store fallback composite colors based on spec if mesh didn't override
   for (const item of allMeshes) {
     if (item.compositeColor === undefined) {
@@ -1939,6 +2541,7 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
     edgeLines,
     allMeshes,
     wireframeOverlays,
+    actuatorRefs,
   };
 }
 

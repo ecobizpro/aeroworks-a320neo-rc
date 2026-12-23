@@ -18,7 +18,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { AnalysisViews } from './components/AnalysisViews';
+import { AnalysisViews, WiringSubTab } from './components/AnalysisViews';
 import { CadTreePanel } from './components/CadTreePanel';
 import { CadViewport, CadViewportHandle } from './components/CadViewport';
 import { PartDrawingSheetView } from './components/PartDrawingSheetView';
@@ -53,6 +53,7 @@ export default function App() {
   const [lang, setLang] = useState<Language>('id');
   const [topTab, setTopTab] = useState<TopTab>('cad');
   const [rightTab, setRightTab] = useState<RightTab>('hmi');
+  const [wiringSubTab, setWiringSubTab] = useState<WiringSubTab>('overview');
 
   // CAD & CFD Viewport Controls
   const [renderMode, setRenderMode] = useState<RenderMode>('shaded_edges');
@@ -339,17 +340,67 @@ ${CAD_COMPONENTS.map(
     CAD_COMPONENTS.find((c) => c.id === selectedComponentId) ||
     CAD_COMPONENTS[0];
 
-  const navItems: { id: TopTab; en: string; idLabel: string }[] = [
-    { id: 'cad', en: 'CAD Assembly', idLabel: 'Perakitan CAD' },
-    { id: 'rc', en: 'RC Remote', idLabel: 'Remote RC' },
-    { id: 'design_calc', en: 'RC Design', idLabel: 'Desain RC' },
-    { id: 'drawing', en: '2D Drawings', idLabel: 'Gambar 2D (Sheet)' },
-    { id: 'cfd', en: 'Fluent CFD', idLabel: 'Fluent CFD' },
-    { id: 'aerodynamics', en: 'Aero Calculator', idLabel: 'Kalkulator Aero' },
-    { id: 'propulsion', en: 'Twin 40mm EDF', idLabel: 'Twin EDF 40mm' },
-    { id: 'polars', en: 'Polar Curves', idLabel: 'Kurva Polar' },
-    { id: 'hmi', en: 'HMI Control', idLabel: 'Kontrol HMI' },
-    { id: 'wiring', en: 'Wiring Diagram', idLabel: 'Wiring Diagram' },
+  const navGroups: {
+    id: string;
+    labelId: string;
+    labelEn: string;
+    activeBorder: string;
+    activeText: string;
+    headerText: string;
+    items: { id: TopTab; en: string; idLabel: string; subTab?: WiringSubTab }[];
+  }[] = [
+    {
+      id: 'design',
+      labelId: 'Desain',
+      labelEn: 'Design',
+      activeBorder: 'border-amber-500',
+      activeText: 'text-amber-900 bg-amber-50/80',
+      headerText: 'text-amber-700',
+      items: [
+        { id: 'cad', en: 'CAD', idLabel: 'CAD' },
+        { id: 'drawing', en: '2D/3D Parts', idLabel: 'Part 2D/3D' },
+        { id: 'design_calc', en: 'RC Design', idLabel: 'Desain RC' },
+      ],
+    },
+    {
+      id: 'analysis',
+      labelId: 'Analisis',
+      labelEn: 'Analysis',
+      activeBorder: 'border-sky-500',
+      activeText: 'text-sky-900 bg-sky-50/80',
+      headerText: 'text-sky-700',
+      items: [
+        { id: 'cfd', en: 'CFD', idLabel: 'CFD' },
+        { id: 'aerodynamics', en: 'Aero', idLabel: 'Aero' },
+        { id: 'polars', en: 'Polars', idLabel: 'Polar' },
+        { id: 'propulsion', en: 'EDF 40mm', idLabel: 'EDF 40mm' },
+      ],
+    },
+    {
+      id: 'control',
+      labelId: 'Kontrol',
+      labelEn: 'Control',
+      activeBorder: 'border-emerald-500',
+      activeText: 'text-emerald-900 bg-emerald-50/80',
+      headerText: 'text-emerald-700',
+      items: [
+        { id: 'rc', en: 'RC Remote', idLabel: 'Remote RC' },
+        { id: 'hmi', en: 'HMI', idLabel: 'HMI' },
+      ],
+    },
+    {
+      id: 'electrical',
+      labelId: 'Listrik',
+      labelEn: 'Electrical',
+      activeBorder: 'border-indigo-500',
+      activeText: 'text-indigo-900 bg-indigo-50/80',
+      headerText: 'text-indigo-700',
+      items: [
+        { id: 'wiring', en: 'Wiring', idLabel: 'Wiring', subTab: 'overview' },
+        { id: 'wiring', en: 'PCB Layout', idLabel: 'Skema PCB', subTab: 'pcb' },
+        { id: 'wiring', en: 'Firmware', idLabel: 'Firmware', subTab: 'firmware' },
+      ],
+    },
   ];
 
   const is3DStage =
@@ -360,9 +411,9 @@ ${CAD_COMPONENTS.map(
 
   return (
     <div className="h-[100dvh] w-full flex flex-col overflow-hidden bg-slate-50 text-slate-900">
-      {/* TOP BAR (Row 1 — matching TurboAero CAD & Fluent header) */}
-      <header className="h-12 shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4">
-        <div className="flex items-center gap-2 sm:gap-6 min-w-0">
+      {/* TOP BAR (Row 1 — Grouped Workbench Header) */}
+      <header className="h-12 lg:h-[58px] shrink-0 bg-white border-b border-slate-200 px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
           {/* Mobile Left Parts Drawer Toggle */}
           <button
             onClick={() => {
@@ -382,28 +433,54 @@ ${CAD_COMPONENTS.map(
             <Layers className="w-4 h-4" />
           </button>
 
-          <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap truncate">
-            <span className="sm:hidden">A320neo RC 1:36</span>
-            <span className="hidden sm:inline">AeroWorks A320neo · RC 1:36 EDF</span>
+          <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+            <span className="xl:hidden">A320neo RC 1:36</span>
+            <span className="hidden xl:inline">AeroWorks A320neo · RC 1:36 EDF</span>
           </span>
 
-          <nav className="hidden lg:flex items-center gap-1 overflow-x-auto no-scrollbar">
-            {navItems.map((item) => {
-              const active = topTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleTopTabChange(item.id)}
-                  className={`px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-                    active
-                      ? 'text-slate-900 border-amber-500 font-semibold'
-                      : 'text-slate-500 border-transparent hover:text-slate-900'
-                  }`}
+          <nav className="hidden lg:flex items-end gap-0 overflow-x-auto no-scrollbar h-full py-1">
+            {navGroups.map((group, gi) => (
+              <div
+                key={group.id}
+                className={`flex flex-col justify-center px-2.5 first:pl-3 ${
+                  gi < navGroups.length - 1 ? 'border-r border-slate-200' : ''
+                }`}
+              >
+                <span
+                  className={`text-[9px] font-bold uppercase tracking-wider leading-none mb-1 pl-1.5 ${group.headerText}`}
                 >
-                  {lang === 'id' ? item.idLabel : item.en}
-                </button>
-              );
-            })}
+                  {lang === 'id' ? group.labelId : group.labelEn}
+                </span>
+                <div className="flex items-center gap-0.5">
+                  {group.items.map((item) => {
+                    const active = item.subTab
+                      ? topTab === 'wiring' &&
+                        (item.subTab === 'overview'
+                          ? wiringSubTab === 'overview' ||
+                            wiringSubTab === 'mainboard' ||
+                            wiringSubTab === 'remote'
+                          : wiringSubTab === item.subTab)
+                      : topTab === item.id;
+                    return (
+                      <button
+                        key={`${item.id}-${item.subTab ?? 'main'}`}
+                        onClick={() => {
+                          if (item.subTab) setWiringSubTab(item.subTab);
+                          handleTopTabChange(item.id);
+                        }}
+                        className={`px-2 py-1 text-[11.5px] leading-none rounded-t transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                          active
+                            ? `${group.activeText} ${group.activeBorder} font-semibold`
+                            : 'text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-100/80 font-medium'
+                        }`}
+                      >
+                        {lang === 'id' ? item.idLabel : item.en}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
 
@@ -435,8 +512,8 @@ ${CAD_COMPONENTS.map(
             onClick={handleRunCfdSolve}
             className="px-2.5 sm:px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-[11px] sm:text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="sm:hidden">CFD</span>
-            <span className="hidden sm:inline">
+            <span className="xl:hidden">CFD Solve</span>
+            <span className="hidden xl:inline">
               {lang === 'id' ? 'Jalankan CFD Solve' : 'Run CFD Solve'}
             </span>
           </button>
@@ -462,24 +539,50 @@ ${CAD_COMPONENTS.map(
         </div>
       </header>
 
-      {/* MOBILE / TABLET SCROLLABLE NAVIGATION BAR */}
-      <nav className="lg:hidden shrink-0 bg-white border-b border-slate-200 px-2 flex items-center gap-1 overflow-x-auto no-scrollbar">
-        {navItems.map((item) => {
-          const active = topTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => handleTopTabChange(item.id)}
-              className={`px-2.5 py-2 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
-                active
-                  ? 'text-slate-900 border-amber-500 font-semibold'
-                  : 'text-slate-500 border-transparent hover:text-slate-900'
-              }`}
+      {/* MOBILE / TABLET GROUPED SCROLLABLE NAVIGATION BAR */}
+      <nav className="lg:hidden shrink-0 bg-white border-b border-slate-200 px-2 py-1 flex items-center gap-0 overflow-x-auto no-scrollbar">
+        {navGroups.map((group, gi) => (
+          <div
+            key={group.id}
+            className={`flex flex-col px-2 first:pl-1 shrink-0 ${
+              gi < navGroups.length - 1 ? 'border-r border-slate-200' : ''
+            }`}
+          >
+            <span
+              className={`text-[8.5px] font-bold uppercase tracking-wider leading-none mb-1 pl-1 ${group.headerText}`}
             >
-              {lang === 'id' ? item.idLabel : item.en}
-            </button>
-          );
-        })}
+              {lang === 'id' ? group.labelId : group.labelEn}
+            </span>
+            <div className="flex items-center gap-0.5">
+              {group.items.map((item) => {
+                const active = item.subTab
+                  ? topTab === 'wiring' &&
+                    (item.subTab === 'overview'
+                      ? wiringSubTab === 'overview' ||
+                        wiringSubTab === 'mainboard' ||
+                        wiringSubTab === 'remote'
+                      : wiringSubTab === item.subTab)
+                  : topTab === item.id;
+                return (
+                  <button
+                    key={`${item.id}-${item.subTab ?? 'mob'}`}
+                    onClick={() => {
+                      if (item.subTab) setWiringSubTab(item.subTab);
+                      handleTopTabChange(item.id);
+                    }}
+                    className={`px-2 py-1 text-[11px] leading-none rounded-t transition-colors whitespace-nowrap shrink-0 border-b-2 cursor-pointer ${
+                      active
+                        ? `${group.activeText} ${group.activeBorder} font-semibold`
+                        : 'text-slate-600 border-transparent hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    {lang === 'id' ? item.idLabel : item.en}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* COMPACT MOBILE QUICK BAR (replaces giant multi-row toolbar on phones) */}
@@ -930,7 +1033,14 @@ ${CAD_COMPONENTS.map(
               selectedComponentId={selectedComponentId}
               hiddenComponentIds={hiddenComponentIds}
               cameraPreset={cameraPreset}
-              onSelectCameraPreset={setCameraPreset}
+              onSelectCameraPreset={(preset) => {
+                setCameraPreset(preset);
+                if (preset === 'nose_gear') {
+                  setFlightParams((prev) =>
+                    prev.gearDown ? prev : { ...prev, gearDown: true }
+                  );
+                }
+              }}
               onSelectComponent={(id) => {
                 setSelectedComponentId(id);
                 if (id) setRightTab('geometry');
@@ -988,6 +1098,8 @@ ${CAD_COMPONENTS.map(
                 aero={aero}
                 onReturnTo3D={() => setTopTab('cad')}
                 onChangeFlightParams={(patch) => updateFlightParams(patch, false)}
+                wiringSubTab={wiringSubTab}
+                onChangeWiringSubTab={setWiringSubTab}
               />
             ))}
         </main>
@@ -1119,17 +1231,20 @@ ${CAD_COMPONENTS.map(
                     </a>
                     ) menggunakan <strong className="text-slate-900">Gemini</strong>{' '}
                     sebagai <strong className="text-slate-900">bahan belajar</strong>{' '}
-                    dan media edukasi di bidang aerodinamika serta desain pesawat RC.
+                    di bidang aerodinamika, mekanika aktuator,
+                    kelistrikan, serta desain pesawat RC.
                   </p>
                   <p>
-                    Karya ini bersifat{' '}
                     <strong className="text-slate-900">
-                      sumber terbuka (open source)
+                      Kode sumber proyek ini bersifat sumber terbuka (open source)
+                      di bawah lisensi MIT
                     </strong>{' '}
-                    dan diperbolehkan untuk digunakan, dipelajari, dibagikan,
-                    maupun dikembangkan lebih lanjut oleh semua pihak, dengan
-                    tetap mencantumkan atribusi pembuat serta menghormati dan
-                    mempertimbangkan{' '}
+                    (lihat file <code className="px-1 py-0.5 rounded bg-slate-100 text-[11px] font-mono-tabular">LICENSE</code>)
+                    — mencakup kode aplikasi, model prosedural 3D/2D, skema
+                    kelistrikan &amp; mainboard/TX, layout PCB, serta contoh
+                    firmware C++. Karya ini bebas digunakan, dipelajari,
+                    dibagikan, dan dikembangkan lebih lanjut dengan tetap
+                    mencantumkan atribusi pembuat serta menghormati{' '}
                     <strong className="text-slate-900">Google &amp; Gemini</strong>{' '}
                     sebagai{' '}
                     <strong className="text-slate-900">
@@ -1137,12 +1252,39 @@ ${CAD_COMPONENTS.map(
                     </strong>
                     .
                   </p>
+                  <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11.5px] text-slate-600 space-y-1.5">
+                    <p>
+                      <strong className="text-slate-800">Pihak Ketiga &amp; Layanan AI:</strong>{' '}
+                      Pustaka web yang digunakan (React, Three.js, Vite, Tailwind
+                      CSS, Lucide, Express, TypeScript, esbuild,{' '}
+                      <code className="font-mono-tabular text-[10.5px]">@google/genai</code>,
+                      dan MathJax) tetap tunduk pada lisensi masing-masing (
+                      <strong>MIT / Apache-2.0</strong>); font{' '}
+                      <em>Plus Jakarta Sans</em> &amp; <em>IBM Plex Mono</em>{' '}
+                      berlisensi <strong>SIL OFL</strong>; pustaka firmware yang
+                      dirujuk (RF24, Adafruit, STM32duino, ESP32 Core) berlisensi
+                      terbuka masing-masing. Platform dan model{' '}
+                      <strong>Google &amp; Gemini</strong> sendiri bersifat{' '}
+                      <em>proprietary</em> (bukan open source).
+                    </p>
+                    <p>
+                      <strong className="text-slate-800">Merek Dagang:</strong>{' '}
+                      Nama <strong>Airbus</strong> dan <strong>A320neo</strong>{' '}
+                      adalah merek dagang terdaftar milik{' '}
+                      <strong>Airbus S.A.S.</strong> Proyek ini merupakan model
+                      skala edukasi tidak resmi (<em>unofficial educational model</em>)
+                      dan tidak berafiliasi dengan maupun disponsori oleh Airbus.
+                    </p>
+                  </div>
                   <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] text-amber-900">
-                    Seluruh perhitungan, grafik, dan simulasi ditujukan untuk
+                    Seluruh perhitungan, grafik, simulasi CFD/3D, skema
+                    kelistrikan/PCB, dan contoh firmware ditujukan untuk
                     pembelajaran dan perancangan awal (<em>preliminary design</em>
-                    ). Untuk pembuatan dan penerbangan pesawat RC secara nyata,
-                    tetap lakukan pengujian fisik serta patuhi standar
-                    keselamatan penerbangan model yang berlaku.
+                    ). Untuk perakitan dan penerbangan pesawat RC secara nyata,
+                    wajib lakukan <em>bench test</em> fisik (kalibrasi ESC, arah
+                    gerak bidang kendali, uji <em>failsafe</em>, dan keamanan
+                    baterai LiPo) serta patuhi standar keselamatan penerbangan
+                    model yang berlaku.
                   </div>
                 </>
               ) : (
@@ -1166,13 +1308,19 @@ ${CAD_COMPONENTS.map(
                     ) using <strong className="text-slate-900">Gemini</strong> as
                     an educational and{' '}
                     <strong className="text-slate-900">learning resource</strong>{' '}
-                    for aerodynamics and RC aircraft design.
+                    for aerodynamics, actuator mechanics, electronics, and RC
+                    aircraft design.
                   </p>
                   <p>
-                    This project is{' '}
-                    <strong className="text-slate-900">open source</strong> and
-                    may be freely used, studied, shared, and adapted by anyone,
-                    provided proper credit is retained and{' '}
+                    <strong className="text-slate-900">
+                      This project&apos;s source code is open source under the MIT
+                      License
+                    </strong>{' '}
+                    (see root <code className="px-1 py-0.5 rounded bg-slate-100 text-[11px] font-mono-tabular">LICENSE</code>{' '}
+                    file)—covering the application code, procedural 2D/3D CAD
+                    geometry, wiring/MCU/PCB schematics, and example C++ firmware.
+                    It may be freely used, studied, shared, and adapted provided
+                    proper author attribution is retained and{' '}
                     <strong className="text-slate-900">Google &amp; Gemini</strong>{' '}
                     are acknowledged as the{' '}
                     <strong className="text-slate-900">
@@ -1180,12 +1328,36 @@ ${CAD_COMPONENTS.map(
                     </strong>
                     .
                   </p>
+                  <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[11.5px] text-slate-600 space-y-1.5">
+                    <p>
+                      <strong className="text-slate-800">Third-Party &amp; AI Services:</strong>{' '}
+                      Bundled web libraries (React, Three.js, Vite, Tailwind CSS,
+                      Lucide, Express, TypeScript, esbuild,{' '}
+                      <code className="font-mono-tabular text-[10.5px]">@google/genai</code>,
+                      and MathJax) remain under their respective{' '}
+                      <strong>MIT / Apache-2.0</strong> licenses;{' '}
+                      <em>Plus Jakarta Sans</em> &amp; <em>IBM Plex Mono</em> use{' '}
+                      <strong>SIL OFL</strong>; referenced firmware libraries
+                      (RF24, Adafruit, STM32duino, ESP32 Core) retain their own
+                      open-source licenses. The <strong>Google &amp; Gemini</strong>{' '}
+                      platform and models themselves are proprietary (not open
+                      source).
+                    </p>
+                    <p>
+                      <strong className="text-slate-800">Trademarks:</strong>{' '}
+                      <strong>Airbus</strong> and <strong>A320neo</strong> are
+                      registered trademarks of <strong>Airbus S.A.S.</strong>{' '}
+                      This is an unofficial educational scale model project and is
+                      not affiliated with, endorsed by, or sponsored by Airbus.
+                    </p>
+                  </div>
                   <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] text-amber-900">
-                    All calculations, plots, and simulations are intended for
-                    educational and preliminary design purposes only. For
-                    real-world RC construction and flight, always perform
-                    physical testing and follow applicable model aviation safety
-                    rules.
+                    All calculations, plots, 3D/CFD simulations, wiring/PCB
+                    schematics, and example firmware are intended for educational
+                    and preliminary design purposes only. Before real-world RC
+                    construction and flight, always perform physical bench tests
+                    (ESC calibration, control direction, failsafe check, and LiPo
+                    safety) and follow applicable model aviation safety rules.
                   </div>
                 </>
               )}
@@ -1193,6 +1365,7 @@ ${CAD_COMPONENTS.map(
               <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>
                   Author: <strong className="text-slate-700">Eko Sungkowo</strong>{' '}
+                  · License: <strong className="text-slate-700">MIT</strong>{' '}
                   · AI Provider:{' '}
                   <strong className="text-slate-700">Google &amp; Gemini</strong>
                 </span>
