@@ -225,7 +225,7 @@ export const RcTransmitterDeck: React.FC<RcTransmitterDeckProps> = ({
           <div className="flex items-center gap-1.5 font-semibold shrink-0">
             <Gamepad2 className="w-4 h-4 text-amber-400" />
             <span className="sm:hidden">TX-16</span>
-            <span className="hidden sm:inline">AEROWORKS TX-16 · RC A320NEO</span>
+            <span className="hidden sm:inline">AEROWORKS TX-16 · TWINJET-40</span>
           </div>
           <span className="text-slate-600 hidden sm:inline">·</span>
           <span
@@ -277,8 +277,8 @@ export const RcTransmitterDeck: React.FC<RcTransmitterDeckProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <Gamepad2 className="w-4 h-4 text-amber-400 shrink-0" />
           <span className="text-[11px] sm:text-xs font-bold tracking-tight text-white whitespace-nowrap">
-            <span className="sm:hidden">TX-16 · RC A320NEO</span>
-            <span className="hidden sm:inline">AEROWORKS TX-16 · RC A320NEO</span>
+            <span className="sm:hidden">TX-16 · TWINJET-40</span>
+            <span className="hidden sm:inline">AEROWORKS TX-16 · TWINJET-40</span>
           </span>
           <span className="text-slate-600 hidden sm:inline">·</span>
           <span className="text-[11px] font-mono-tabular text-slate-400 hidden sm:inline whitespace-nowrap">

@@ -11,7 +11,7 @@ import {
   RenderMode,
 } from '../types/cad';
 
-export interface A320AssemblyRefs {
+export interface TwinJetAssemblyRefs {
   root: THREE.Group;
   componentGroups: Record<string, THREE.Group>;
   basePositions: Record<string, THREE.Vector3>;
@@ -198,15 +198,15 @@ function createFanBladeGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-export function buildA320CadAssembly(): A320AssemblyRefs {
+export function buildTwinJetCadAssembly(): TwinJetAssemblyRefs {
   const root = new THREE.Group();
-  root.name = 'A320neo_TurboJet_SLDASM';
+  root.name = 'TwinJet40_TurboJet_SLDASM';
 
   const componentGroups: Record<string, THREE.Group> = {};
   const basePositions: Record<string, THREE.Vector3> = {};
   const edgeLines: THREE.LineSegments[] = [];
   const wireframeOverlays: THREE.LineSegments[] = [];
-  const allMeshes: A320AssemblyRefs['allMeshes'] = [];
+  const allMeshes: TwinJetAssemblyRefs['allMeshes'] = [];
   const specById = new Map(CAD_COMPONENTS.map((c) => [c.id, c]));
 
   for (const spec of CAD_COMPONENTS) {
@@ -303,7 +303,7 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
         if (y < -1.18 && z > -10.5 && z < 8.0) {
           c.setHex(0xdbe4ee); // Light silver ventral belly
         } else {
-          c.setHex(0xf8fafc); // Crisp Airbus satin white
+          c.setHex(0xf8fafc); // Crisp satin white
         }
       } else if (z < waveZ + 0.55) {
         c.setHex(0x38bdf8); // Bright cyan wave ribbon
@@ -1237,7 +1237,7 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
   vstGeo.rotateY(-Math.PI / 2);
   vstGeo.translate(0.12, 0, 0);
 
-  // Apply cyan-blue wave gradient to fin box matching Airbus livery
+  // Apply cyan-blue wave gradient to fin box matching house livery
   {
     const vPos = vstGeo.attributes.position;
     const vCol = new Float32Array(vPos.count * 3);
@@ -2546,7 +2546,7 @@ export function buildA320CadAssembly(): A320AssemblyRefs {
 }
 
 export function applyCadVisualStyles(
-  refs: A320AssemblyRefs,
+  refs: TwinJetAssemblyRefs,
   options: {
     renderMode: RenderMode;
     cutawayMode: CutawayMode;

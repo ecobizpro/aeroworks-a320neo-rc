@@ -620,7 +620,7 @@ export const PartDrawingSheetView: React.FC<PartDrawingSheetViewProps> = ({
                 <div className="md:col-span-3 flex flex-col justify-between bg-slate-50/60">
                   <div className="p-2 border-b border-slate-900">
                     <div className="text-[9px] font-bold uppercase text-slate-500">
-                      AEROWORKS RC 1:36 A320NEO EDF
+                      AEROWORKS RC 1:36 TWINJET-40 EDF
                     </div>
                     <div className="text-xs font-bold text-slate-900 mt-0.5 leading-tight">
                       {lang === 'id' ? comp.nameId : comp.nameEn}

@@ -4,8 +4,8 @@ import { Language } from '../types/cad';
 
 export const MAINBOARD_FIRMWARE_CODE = `/*
  * ============================================================================
- *  A320neo RC 1:36 Twin 40mm EDF — MAINBOARD FLIGHT CONTROLLER FIRMWARE
- *  File    : A320_Mainboard_STM32F405.ino
+ *  TwinJet-40 RC 1:36 Twin 40mm EDF — MAINBOARD FLIGHT CONTROLLER FIRMWARE
+ *  File    : TJ40_Mainboard_STM32F405.ino
  *  Target  : STM32F405RGT6 (168 MHz ARM Cortex-M4F, 1 MB Flash, FPU)
  *            (Compatible with Arduino STM32 Core / PlatformIO genericSTM32F405RG)
  *  Radio   : NRF24L01+ PA/LNA (2.4 GHz, 16-byte struct + CRC-8 + ACK Telemetry)
@@ -98,7 +98,7 @@ static uint8_t calcCrc8(const uint8_t* data, size_t len) {
 // ---------------------- OBJEK HARDWARE & STATE ------------------------------
 SPIClass spiRadio(PB15, PB14, PB13); // MOSI, MISO, SCK (SPI2)
 RF24 radio(PIN_RF_CE, PIN_RF_CSN);
-const byte RF_ADDR[6] = "A320N";
+const byte RF_ADDR[6] = "TJ40R";
 
 Adafruit_MPU6050 mpu;
 bool imuOk = false;
@@ -327,8 +327,8 @@ void loop() {
 
 export const REMOTE_TX_FIRMWARE_CODE = `/*
  * ============================================================================
- *  A320neo RC 1:36 Twin 40mm EDF — REMOTE CONTROL (TRANSMITTER) FIRMWARE
- *  File    : A320_RemoteTX_ESP32S3.ino
+ *  TwinJet-40 RC 1:36 Twin 40mm EDF — REMOTE CONTROL (TRANSMITTER) FIRMWARE
+ *  File    : TJ40_RemoteTX_ESP32S3.ino
  *  Target  : ESP32-S3-WROOM-1 / DevKitC-1 (240 MHz Dual-Core, USB-C Native)
  *  Radio   : NRF24L01+ PA/LNA (2.4 GHz, 16-byte struct + CRC-8 + ACK Telemetry)
  *  Display : OLED 1.3" SH1106 / 0.96" SSD1306 (I2C 0x3C)
@@ -413,7 +413,7 @@ static uint8_t calcCrc8(const uint8_t* data, size_t len) {
 }
 
 RF24 radio(PIN_RF_CE, PIN_RF_CSN);
-const byte RF_ADDR[6] = "A320N";
+const byte RF_ADDR[6] = "TJ40R";
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 
 TelemetryAckPacket rxAck = {0, 0, 0, 0};
@@ -456,7 +456,7 @@ void setup() {
     oled.setTextSize(1);
     oled.setTextColor(SSD1306_WHITE);
     oled.setCursor(8, 22);
-    oled.println("A320neo RC 1:36 TX");
+    oled.println("TwinJet-40 RC TX");
     oled.setCursor(8, 36);
     oled.println("Checking Throttle...");
     oled.display();
@@ -542,7 +542,7 @@ void loop() {
 
       oled.clearDisplay();
       oled.setCursor(0, 0);
-      oled.printf("A320neo TX  %s\n", linkOk ? "LINK OK" : "NO LINK");
+      oled.printf("TwinJet40 TX %s\n", linkOk ? "LINK OK" : "NO LINK");
       oled.drawFastHLine(0, 10, 128, SSD1306_WHITE);
 
       oled.setCursor(0, 14);
@@ -567,8 +567,8 @@ export const MainboardSchematicView: React.FC<{ lang: Language }> = ({ lang }) =
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Cpu className="w-4 h-4 text-sky-400" />
             {lang === 'id'
-              ? 'Skema Mainboard Pesawat · A320-FCU v1.0 (STM32F405RGT6)'
-              : 'Aircraft Mainboard Schematic · A320-FCU v1.0 (STM32F405RGT6)'}
+              ? 'Skema Mainboard Pesawat · TJ40-FCU v1.0 (STM32F405RGT6)'
+              : 'Aircraft Mainboard Schematic · TJ40-FCU v1.0 (STM32F405RGT6)'}
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5 font-mono-tabular">
             ARM Cortex-M4F 168 MHz · 12× Hardware 50 Hz PWM · SPI2 RF24/ELRS · I2C1 IMU · 3S Power Bus + 5V/5A UBEC + 3.3V LDO
@@ -793,8 +793,8 @@ export const RemoteTxSchematicView: React.FC<{ lang: Language }> = ({ lang }) =>
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Radio className="w-4 h-4 text-emerald-400" />
             {lang === 'id'
-              ? 'Skema Remote Control (Transmitter) · A320-TX v1.0 (ESP32-S3)'
-              : 'Remote Control Transmitter Schematic · A320-TX v1.0 (ESP32-S3)'}
+              ? 'Skema Remote Control (Transmitter) · TJ40-TX v1.0 (ESP32-S3)'
+              : 'Remote Control Transmitter Schematic · TJ40-TX v1.0 (ESP32-S3)'}
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5 font-mono-tabular">
             Dual-Core 240 MHz · 6× 12-bit ADC1 · 3× Switch Safety/Gear/Gyro · OLED Telemetry · NRF24L01+ PA/LNA (50 Hz + ACK)
@@ -940,13 +940,13 @@ export const FirmwareCodePanel: React.FC<{ lang: Language }> = ({ lang }) => {
   const fileMeta =
     activeFile === 'mainboard'
       ? {
-          filename: 'A320_Mainboard_STM32F405.ino',
+          filename: 'TJ40_Mainboard_STM32F405.ino',
           code: MAINBOARD_FIRMWARE_CODE,
           badge: 'STM32F405RGT6 · Arduino / PlatformIO',
           libs: 'RF24 · Adafruit MPU6050 · Servo',
         }
       : {
-          filename: 'A320_RemoteTX_ESP32S3.ino',
+          filename: 'TJ40_RemoteTX_ESP32S3.ino',
           code: REMOTE_TX_FIRMWARE_CODE,
           badge: 'ESP32-S3-WROOM-1 · Arduino / PlatformIO',
           libs: 'RF24 · Adafruit GFX · Adafruit SSD1306',

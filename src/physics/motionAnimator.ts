@@ -3,7 +3,7 @@ import { FlightParams, ManualPartSweep } from '../types/cad';
 /**
  * Computes automatic aerodynamic & Flight Controller part animations for each RC flight phase,
  * or smooth cyclic sweeps for manual part inspection.
- * All speeds & altitudes reflect 1:36 scale RC A320neo Twin 40 mm EDF.
+ * All speeds & altitudes reflect 1:36 scale RC TwinJet-40 Twin 40 mm EDF.
  */
 export function computeAutoFlightAnimation(
   tSec: number,

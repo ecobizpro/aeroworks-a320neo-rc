@@ -59,7 +59,7 @@ export const RcDesignCalculator: React.FC<RcDesignCalculatorProps> = ({
     setParams(RC_SCALE_PRESETS[id].params);
   };
 
-  // Auto-scale full-size Airbus A320neo dimensions by 1 : N
+  // Auto-scale full-size reference twin-jet airliner dimensions by 1 : N
   const applyScaleRatio = (ratio: number) => {
     const r = Math.max(4, Math.min(60, ratio));
     const s = 1 / r;
@@ -107,11 +107,11 @@ export const RcDesignCalculator: React.FC<RcDesignCalculatorProps> = ({
   const handleExportSpec = () => {
     const html = `<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>RC A320neo Design Specification (1:${params.scaleRatio})</title>
+<head><meta charset="utf-8"><title>RC TwinJet-40 Design Specification (1:${params.scaleRatio})</title>
 <style>body{font-family:sans-serif;max-width:860px;margin:32px auto;color:#0f172a;line-height:1.5}table{width:100%;border-collapse:collapse;margin:14px 0}th,td{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style>
 </head>
 <body>
-<h1>RC Airbus A320neo · Engineering Design Specification (Scale 1:${params.scaleRatio})</h1>
+<h1>RC TwinJet-40 · Engineering Design Specification (Scale 1:${params.scaleRatio})</h1>
 <p>Material: ${RC_MATERIAL_META[params.airframeMaterial].labelEn} · Propulsion: ${params.propulsionType === 'dual_edf' ? `Dual ${params.fanDiameterMm}mm EDF` : 'Dual Micro-Turbojet'}</p>
 <table>
 <tr><th>Parameter</th><th>Value</th><th>Notes</th></tr>
@@ -137,7 +137,7 @@ export const RcDesignCalculator: React.FC<RcDesignCalculatorProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `RC_A320neo_1-${params.scaleRatio}_Design_Spec.html`;
+    a.download = `RC_TwinJet40_1-${params.scaleRatio}_Design_Spec.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -183,8 +183,8 @@ export const RcDesignCalculator: React.FC<RcDesignCalculatorProps> = ({
               <Calculator className="w-5 h-5 text-amber-600 shrink-0" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                 {lang === 'id'
-                  ? 'Kalkulator Desain Komprehensif Pesawat RC A320neo'
-                  : 'Comprehensive RC A320neo Aircraft Design Calculator'}
+                  ? 'Kalkulator Desain Komprehensif Pesawat RC TwinJet-40'
+                  : 'Comprehensive RC TwinJet-40 Aircraft Design Calculator'}
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5 font-mono-tabular">

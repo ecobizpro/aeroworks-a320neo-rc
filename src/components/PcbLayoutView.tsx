@@ -19,8 +19,8 @@ export const PcbLayoutView: React.FC<{ lang: Language }> = ({ lang }) => {
     a.href = url;
     a.download =
       board === 'mainboard'
-        ? 'A320_FCU_Mainboard_36x36mm_PCB.svg'
-        : 'A320_TX_Remote_72x48mm_PCB.svg';
+        ? 'TJ40_FCU_Mainboard_36x36mm_PCB.svg'
+        : 'TJ40_TX_Remote_72x48mm_PCB.svg';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -95,11 +95,11 @@ export const PcbLayoutView: React.FC<{ lang: Language }> = ({ lang }) => {
             <h3 className="text-sm font-bold text-white">
               {board === 'mainboard'
                 ? lang === 'id'
-                  ? 'Layout PCB 2-Layer · A320-FCU v1.0 Mainboard (36 × 36 mm · 2 oz)'
-                  : '2-Layer PCB Layout · A320-FCU v1.0 Mainboard (36 × 36 mm · 2 oz)'
+                  ? 'Layout PCB 2-Layer · TJ40-FCU v1.0 Mainboard (36 × 36 mm · 2 oz)'
+                  : '2-Layer PCB Layout · TJ40-FCU v1.0 Mainboard (36 × 36 mm · 2 oz)'
                 : lang === 'id'
-                  ? 'Layout PCB 2-Layer · A320-TX v1.0 Remote Control (72 × 48 mm · 1 oz)'
-                  : '2-Layer PCB Layout · A320-TX v1.0 Remote Control (72 × 48 mm · 1 oz)'}
+                  ? 'Layout PCB 2-Layer · TJ40-TX v1.0 Remote Control (72 × 48 mm · 1 oz)'
+                  : '2-Layer PCB Layout · TJ40-TX v1.0 Remote Control (72 × 48 mm · 1 oz)'}
             </h3>
             <p className="text-[11px] text-slate-400 font-mono-tabular mt-0.5">
               {board === 'mainboard'

@@ -124,7 +124,7 @@ export const FLIGHT_PHASE_PRESETS: Record<
   },
 };
 
-// 1:36 Scale RC Airbus A320neo · Twin 40 mm Brushless EDF reference constants
+// 1:36 Scale RC TwinJet-40 · Twin 40 mm Brushless EDF reference constants
 export const AIRCRAFT_CONSTANTS = {
   scaleRatio: RC_SCALE_RATIO,
   wingAreaM2: 0.0944,          // Reference wing area S (m^2) = 9.44 dm^2

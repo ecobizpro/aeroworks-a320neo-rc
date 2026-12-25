@@ -302,11 +302,11 @@ export default function App() {
   const handleExportReport = () => {
     const htmlReport = `<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>RC 1:36 Airbus A320neo Twin 40mm EDF Engineering Datasheet</title>
+<head><meta charset="utf-8"><title>RC 1:36 TwinJet-40 Twin 40mm EDF Engineering Datasheet</title>
 <style>body{font-family:sans-serif;max-width:820px;margin:32px auto;color:#0f172a;line-height:1.5}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px}th{background:#f1f5f9}</style>
 </head>
 <body>
-<h1>RC 1:36 Airbus A320neo Twin 40 mm EDF · Engineering Report</h1>
+<h1>RC 1:36 TwinJet-40 Twin 40 mm EDF · Engineering Report</h1>
 <p>Scale: 1:36 (Wingspan 994 mm · Length 1,044 mm) | Airspeed: ${flightParams.airspeedMs.toFixed(1)} m/s | Altitude AGL: ${Math.round(flightParams.altitudeM)} m | AoA: ${flightParams.angleOfAttackDeg}° | Flaps: ${flightParams.flapDeg}°</p>
 <h2>Aerodynamic Forces &amp; Twin 40 mm EDF Propulsion</h2>
 <table>
@@ -331,7 +331,7 @@ ${CAD_COMPONENTS.map(
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `A320neo_RC_1_36_EDF_Datasheet.html`;
+    a.download = `TwinJet40_RC_1_36_EDF_Datasheet.html`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -434,8 +434,8 @@ ${CAD_COMPONENTS.map(
           </button>
 
           <span className="text-xs sm:text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            <span className="xl:hidden">A320neo RC 1:36</span>
-            <span className="hidden xl:inline">AeroWorks A320neo · RC 1:36 EDF</span>
+            <span className="xl:hidden">TwinJet-40 RC 1:36</span>
+            <span className="hidden xl:inline">AeroWorks TwinJet-40 · RC 1:36 EDF</span>
           </span>
 
           <nav className="hidden lg:flex items-end gap-0 overflow-x-auto no-scrollbar h-full py-1">
@@ -1215,7 +1215,7 @@ ${CAD_COMPONENTS.map(
                   <p>
                     Aplikasi{' '}
                     <strong className="text-slate-900">
-                      AeroWorks A320neo · CAD &amp; CFD Workbench (RC 1:36 Twin 40 mm EDF)
+                      AeroWorks TwinJet-40 · CAD &amp; CFD Workbench (RC 1:36 Twin 40 mm EDF)
                     </strong>{' '}
                     ini dibuat oleh{' '}
                     <strong className="text-slate-900">Eko Sungkowo</strong>{' '}
@@ -1267,14 +1267,6 @@ ${CAD_COMPONENTS.map(
                       <strong>Google &amp; Gemini</strong> sendiri bersifat{' '}
                       <em>proprietary</em> (bukan open source).
                     </p>
-                    <p>
-                      <strong className="text-slate-800">Merek Dagang:</strong>{' '}
-                      Nama <strong>Airbus</strong> dan <strong>A320neo</strong>{' '}
-                      adalah merek dagang terdaftar milik{' '}
-                      <strong>Airbus S.A.S.</strong> Proyek ini merupakan model
-                      skala edukasi tidak resmi (<em>unofficial educational model</em>)
-                      dan tidak berafiliasi dengan maupun disponsori oleh Airbus.
-                    </p>
                   </div>
                   <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] text-amber-900">
                     Seluruh perhitungan, grafik, simulasi CFD/3D, skema
@@ -1291,7 +1283,7 @@ ${CAD_COMPONENTS.map(
                 <>
                   <p>
                     <strong className="text-slate-900">
-                      AeroWorks A320neo · CAD &amp; CFD Workbench (RC 1:36 Twin 40 mm EDF)
+                      AeroWorks TwinJet-40 · CAD &amp; CFD Workbench (RC 1:36 Twin 40 mm EDF)
                     </strong>{' '}
                     was created by{' '}
                     <strong className="text-slate-900">Eko Sungkowo</strong>{' '}
@@ -1342,13 +1334,6 @@ ${CAD_COMPONENTS.map(
                       open-source licenses. The <strong>Google &amp; Gemini</strong>{' '}
                       platform and models themselves are proprietary (not open
                       source).
-                    </p>
-                    <p>
-                      <strong className="text-slate-800">Trademarks:</strong>{' '}
-                      <strong>Airbus</strong> and <strong>A320neo</strong> are
-                      registered trademarks of <strong>Airbus S.A.S.</strong>{' '}
-                      This is an unofficial educational scale model project and is
-                      not affiliated with, endorsed by, or sponsored by Airbus.
                     </p>
                   </div>
                   <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] text-amber-900">

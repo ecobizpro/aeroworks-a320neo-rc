@@ -70,7 +70,7 @@ export const AnalysisViews: React.FC<AnalysisViewsProps> = ({
                 : '3S LiPo, Dual 25 A ESC & RC Servo Wiring Schematic'}
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-mono-tabular">
-              RC 1:36 A320neo Twin 40 mm EDF · S ={' '}
+              RC 1:36 TwinJet-40 Twin 40 mm EDF · S ={' '}
               {AIRCRAFT_CONSTANTS.wingAreaM2} m² · b ={' '}
               {AIRCRAFT_CONSTANTS.wingSpanM} m · AR ={' '}
               {AIRCRAFT_CONSTANTS.aspectRatio.toFixed(2)}
@@ -478,8 +478,8 @@ export const AnalysisViews: React.FC<AnalysisViewsProps> = ({
                     <div>
                       <h3 className="text-sm font-bold text-white">
                         {lang === 'id'
-                          ? 'RC 1:36 A320neo · Skema Kelistrikan, Avionik & Aktuator Lengkap'
-                      : 'RC 1:36 A320neo · Complete Electrical, Avionics & Actuator Schematic'}
+                          ? 'RC 1:36 TwinJet-40 · Skema Kelistrikan, Avionik & Aktuator Lengkap'
+                      : 'RC 1:36 TwinJet-40 · Complete Electrical, Avionics & Actuator Schematic'}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5 font-mono-tabular">
                     LiPo 3S: {aero.busVoltageV.toFixed(1)} VDC · {aero.batteryCurrentA.toFixed(1)} A ·{' '}

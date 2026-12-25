@@ -27,6 +27,3 @@ Attribution & Third-Party Notice:
 - Web dependencies (React, Three.js, Vite, Tailwind CSS, Lucide, Express,
   TypeScript, esbuild, @google/genai, MathJax) and fonts (Plus Jakarta Sans,
   IBM Plex Mono) retain their respective MIT, Apache-2.0, and SIL OFL licenses.
-- "Airbus" and "A320neo" are registered trademarks of Airbus S.A.S. This
-  repository is an unofficial educational scale model project and is not
-  affiliated with, endorsed by, or sponsored by Airbus.

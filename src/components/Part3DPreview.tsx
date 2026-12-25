@@ -11,9 +11,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CAD_COMPONENTS } from '../data/components';
 import {
   applyCadVisualStyles,
-  A320AssemblyRefs,
-  buildA320CadAssembly,
-} from '../three/buildA320Model';
+  TwinJetAssemblyRefs,
+  buildTwinJetCadAssembly,
+} from '../three/buildTwinJetModel';
 import { Language } from '../types/cad';
 
 export type Part3DAngle = 'iso' | 'front' | 'side' | 'top' | 'bottom';
@@ -66,7 +66,7 @@ export const Part3DPreview = forwardRef<Part3DPreviewHandle, Part3DPreviewProps>
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       controls: OrbitControls;
-      assembly: A320AssemblyRefs;
+      assembly: TwinJetAssemblyRefs;
       applyStyle: (id: string, style: Part3DStyle, context: boolean) => void;
       framePart: (id: string, ang: Part3DAngle, subFocus: GearSubFocus) => void;
     } | null>(null);
@@ -175,7 +175,7 @@ export const Part3DPreview = forwardRef<Part3DPreviewHandle, Part3DPreviewProps>
       bottomLight.position.set(4, -18, -8);
       scene.add(bottomLight);
 
-      const assembly = buildA320CadAssembly();
+      const assembly = buildTwinJetCadAssembly();
       scene.add(assembly.root);
 
       const applyStyle = (id: string, style: Part3DStyle, context: boolean) => {

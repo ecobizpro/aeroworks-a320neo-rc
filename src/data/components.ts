@@ -68,7 +68,7 @@ export const COMPOSITE_BADGE_META: Record<
   },
 };
 
-// All masses (kg) and dimensions scaled to 1:36 RC Airbus A320neo (994 mm span · 1,044 mm length · 640 g w/o FPV pod)
+// All masses (kg) and dimensions scaled to 1:36 RC TwinJet-40 (994 mm span · 1,044 mm length · 640 g w/o FPV pod)
 export const CAD_COMPONENTS: CadComponentSpec[] = [
   // 1. Airframe Sections & Battery Bay
   {

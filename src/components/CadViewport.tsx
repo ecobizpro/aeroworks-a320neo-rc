@@ -11,9 +11,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CAD_COMPONENTS } from '../data/components';
 import {
   applyCadVisualStyles,
-  A320AssemblyRefs,
-  buildA320CadAssembly,
-} from '../three/buildA320Model';
+  TwinJetAssemblyRefs,
+  buildTwinJetCadAssembly,
+} from '../three/buildTwinJetModel';
 import {
   CfdAndForceRefs,
   createCfdAndForceOverlays,
@@ -103,7 +103,7 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
       scene: THREE.Scene;
       camera: THREE.PerspectiveCamera;
       controls: OrbitControls;
-      assembly: A320AssemblyRefs;
+      assembly: TwinJetAssemblyRefs;
       cfd: CfdAndForceRefs;
       gridHelper: THREE.GridHelper;
       clippingPlane: THREE.Plane;
@@ -122,7 +122,7 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
         const url = ctx.renderer.domElement.toDataURL('image/png');
         const a = document.createElement('a');
         a.href = url;
-        a.download = `A320neo_RC_1_36_EDF_${Date.now()}.png`;
+        a.download = `TwinJet40_RC_1_36_EDF_${Date.now()}.png`;
         a.click();
       },
     }));
@@ -314,8 +314,8 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
       stormGroup.visible = false;
       scene.add(stormGroup);
 
-      // Build A320neo SolidWorks Assembly + CFD Overlays
-      const assembly = buildA320CadAssembly();
+      // Build TwinJet-40 SolidWorks Assembly + CFD Overlays
+      const assembly = buildTwinJetCadAssembly();
       scene.add(assembly.root);
 
       const cfd = createCfdAndForceOverlays();
@@ -636,7 +636,7 @@ export const CadViewport = forwardRef<CadViewportHandle, CadViewportProps>(
         // Rudder (+deg = yaw right)
         assembly.rudderPivot.rotation.y = -THREE.MathUtils.degToRad(currentRudder);
 
-        // Spoilers hinge upward + Airbus differential roll-spoiler mixing
+        // Spoilers hinge upward + differential roll-spoiler mixing
         const spRad = THREE.MathUtils.degToRad(currentSpoiler);
         const rollMixLeft = isStorm || Math.abs(currentAileron) > 4
           ? Math.max(0, -ailRad * 0.45)

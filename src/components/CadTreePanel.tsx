@@ -92,7 +92,7 @@ export const CadTreePanel: React.FC<CadTreePanelProps> = ({
       <div className="px-3.5 py-3 border-b border-slate-200 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs font-bold text-slate-900 truncate">
-            A320neo_RC_1_36_EDF.SLDASM
+            TwinJet40_RC_1_36_EDF.SLDASM
           </div>
           <div className="text-[11px] text-slate-500 font-mono-tabular mt-0.5">
             {CAD_COMPONENTS.length} sub-assemblies ·{' '}

@@ -85,8 +85,8 @@ export const AerodynamicMathJaxCalculator: React.FC<
             </h3>
             <p className="text-[11px] text-slate-300">
               {lang === 'id'
-                ? 'Substitusi numerik otomatis untuk RC A320neo skala 1:36 (Twin EDF 40 mm)'
-                : 'Live symbolic and numeric TeX/MathJax solver for 1:36 RC A320neo'}
+                ? 'Substitusi numerik otomatis untuk RC TwinJet-40 skala 1:36 (Twin EDF 40 mm)'
+                : 'Live symbolic and numeric TeX/MathJax solver for 1:36 RC TwinJet-40'}
             </p>
           </div>
         </div>

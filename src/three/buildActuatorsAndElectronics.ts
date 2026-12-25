@@ -662,7 +662,7 @@ export function buildActuatorsAndElectronics(params: {
     const flapGrp = side === -1 ? flapLeftGroup : flapRightGroup;
     const flapOrigin = new THREE.Vector3(side * 1.75, -0.75, 1.3);
 
-    // Exact swept flap coordinate helper matching createSweptWingGeometry in buildA320Model.ts
+    // Exact swept flap coordinate helper matching createSweptWingGeometry in buildTwinJetModel.ts
     const flapLocal = (t: number, c: number) =>
       new THREE.Vector3(
         side * t * 9.2,
@@ -1253,7 +1253,7 @@ export function buildActuatorsAndElectronics(params: {
   // ==========================================================
   const spGroup = componentGroups['spoilers'];
 
-  // Panel geometry helper matching buildA320Model.ts lines 1073-1116
+  // Panel geometry helper matching buildTwinJetModel.ts lines 1073-1116
   const spPanelPos = (side: -1 | 1, t: number) =>
     new THREE.Vector3(
       side * (1.8 + t * 13.5),
